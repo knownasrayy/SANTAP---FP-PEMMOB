@@ -45,13 +45,22 @@ import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MapCompassFragment extends Fragment implements LocationListener {
 
     private MapView mapView;
     private SantapRepository repository;
     private LocationManager locationManager;
+    private final ExecutorService networkExecutor = Executors.newSingleThreadExecutor();
 
     private double maxRadiusMeters = 3000.0;
     private int selectedPriceTier = 0; // 0 = Semua
@@ -105,10 +114,7 @@ public class MapCompassFragment extends Fragment implements LocationListener {
             renderMarkers();
         });
 
-        fabRecenter.setOnClickListener(v -> {
-            mapView.getController().animateTo(new GeoPoint(repository.getCurrentLat(), repository.getCurrentLon()));
-            checkAndStartLocation();
-        });
+        fabRecenter.setOnClickListener(v -> recenterToMyLocation());
 
         btnCampusPreset.setOnClickListener(v -> {
             repository.updateLocation(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON);
@@ -118,7 +124,87 @@ public class MapCompassFragment extends Fragment implements LocationListener {
         });
 
         renderMarkers();
+        recenterToMyLocation();
+    }
+
+    private void recenterToMyLocation() {
         checkAndStartLocation();
+        Location bestLoc = getBestLastKnownLocation();
+        if (bestLoc != null && !isEmulatorUsDefault(bestLoc.getLatitude(), bestLoc.getLongitude())) {
+            applyNewUserLocation(bestLoc.getLatitude(), bestLoc.getLongitude(), "Lokasi GPS");
+        } else {
+            // Emulator GPS defaults to Mountain View (USA) or GPS unavailable: resolve real laptop/network location
+            fetchIpLocationFallback();
+        }
+    }
+
+    private Location getBestLastKnownLocation() {
+        if (locationManager == null) return null;
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            return null;
+        }
+        try {
+            Location gps = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            Location net = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            if (gps != null && !isEmulatorUsDefault(gps.getLatitude(), gps.getLongitude())) return gps;
+            if (net != null && !isEmulatorUsDefault(net.getLatitude(), net.getLongitude())) return net;
+            return gps != null ? gps : net;
+        } catch (SecurityException e) {
+            return null;
+        }
+    }
+
+    private boolean isEmulatorUsDefault(double lat, double lon) {
+        // Android Emulator default GPS is Mountain View, California (~37.42, -122.08)
+        return lat > 15.0 && lon < -50.0;
+    }
+
+    private void fetchIpLocationFallback() {
+        networkExecutor.execute(() -> {
+            try {
+                URL url = new URL("http://ip-api.com/json/?fields=status,lat,lon,city");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(4000);
+                conn.setReadTimeout(4000);
+                BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    sb.append(line);
+                }
+                reader.close();
+
+                JSONObject json = new JSONObject(sb.toString());
+                if ("success".equals(json.optString("status"))) {
+                    double lat = json.getDouble("lat");
+                    double lon = json.getDouble("lon");
+                    String city = json.optString("city", "Lokasi Saat Ini");
+                    if (isAdded()) {
+                        requireActivity().runOnUiThread(() ->
+                                applyNewUserLocation(lat, lon, "Lokasi Jaringan (" + city + ")"));
+                    }
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
+            if (isAdded()) {
+                requireActivity().runOnUiThread(() ->
+                        applyNewUserLocation(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, "Surabaya"));
+            }
+        });
+    }
+
+    private void applyNewUserLocation(double lat, double lon, String sourceLabel) {
+        if (!isAdded() || mapView == null) return;
+        repository.updateLocation(lat, lon);
+        GeoPoint point = new GeoPoint(lat, lon);
+        mapView.getController().setZoom(16.0);
+        mapView.getController().animateTo(point);
+        renderMarkers();
+        Toast.makeText(requireContext(),
+                String.format(Locale.US, "%s: %.4f, %.4f", sourceLabel, lat, lon),
+                Toast.LENGTH_SHORT).show();
     }
 
     private void renderMarkers() {
@@ -189,6 +275,7 @@ public class MapCompassFragment extends Fragment implements LocationListener {
         TextInputEditText etPinAddress = dialogView.findViewById(R.id.etPinAddress);
         ChipGroup cgPinCategory = dialogView.findViewById(R.id.cgPinCategory);
         MaterialCheckBox cbSaveToFavorite = dialogView.findViewById(R.id.cbSaveToFavorite);
+        MaterialButton btnSetAsMyLocation = dialogView.findViewById(R.id.btnSetAsMyLocation);
         MaterialButton btnCancel = dialogView.findViewById(R.id.btnCancelPin);
         MaterialButton btnSave = dialogView.findViewById(R.id.btnSavePin);
 
@@ -201,6 +288,11 @@ public class MapCompassFragment extends Fragment implements LocationListener {
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         }
+
+        btnSetAsMyLocation.setOnClickListener(v -> {
+            dialog.dismiss();
+            applyNewUserLocation(point.getLatitude(), point.getLongitude(), "Lokasi Saya (Manual)");
+        });
 
         btnCancel.setOnClickListener(v -> dialog.dismiss());
         btnSave.setOnClickListener(v -> {
@@ -285,7 +377,13 @@ public class MapCompassFragment extends Fragment implements LocationListener {
 
     @Override
     public void onLocationChanged(@NonNull Location location) {
+        if (isEmulatorUsDefault(location.getLatitude(), location.getLongitude())) {
+            return;
+        }
         repository.updateLocation(location.getLatitude(), location.getLongitude());
+        if (mapView != null) {
+            mapView.getController().animateTo(new GeoPoint(location.getLatitude(), location.getLongitude()));
+        }
         renderMarkers();
     }
 }

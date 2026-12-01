@@ -153,11 +153,19 @@ public class SantapRepository {
             double dist = haversineMeters(currentLat, currentLon, p.getLatitude(), p.getLongitude());
             p.setDistanceMeters(dist);
         }
+        sortPlacesByDistance();
+    }
+
+    public void sortPlacesByDistance() {
+        Collections.sort(places, (a, b) -> Double.compare(a.getDistanceMeters(), b.getDistanceMeters()));
     }
 
     public void shuffleAndScoreForMood(String mood, String promptText) {
         String lower = promptText != null ? promptText.toLowerCase() : "";
         for (Place p : places) {
+            double dist = haversineMeters(currentLat, currentLon, p.getLatitude(), p.getLongitude());
+            p.setDistanceMeters(dist);
+
             int score = 60;
             if (p.getMoodTags().contains(mood.toLowerCase())) score += 22;
             if (lower.contains("kuah") || lower.contains("hangat")) {
@@ -174,7 +182,7 @@ public class SantapRepository {
             p.setAiScore(score);
             p.setAiReason("Kecocokan Mood (" + mood + ") + Cuaca (" + currentWeatherSummary + ") + " + currentDayNight);
         }
-        Collections.sort(places, (a, b) -> Integer.compare(b.getAiScore(), a.getAiScore()));
+        sortPlacesByDistance();
     }
 
     public void randomizeRecommendations() {

@@ -109,14 +109,21 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
             });
 
             btnNavigate.setOnClickListener(v -> {
-                Uri uri = Uri.parse(String.format(Locale.US, "geo:%f,%f?q=%f,%f(%s)",
+                Uri geoUri = Uri.parse(String.format(Locale.US, "geo:%f,%f?q=%f,%f(%s)",
                         place.getLatitude(), place.getLongitude(),
                         place.getLatitude(), place.getLongitude(), Uri.encode(place.getName())));
-                Intent mapIntent = new Intent(Intent.ACTION_VIEW, uri);
-                if (mapIntent.resolveActivity(getPackageManager()) != null) {
+                Intent mapIntent = new Intent(Intent.ACTION_VIEW, geoUri);
+                try {
                     startActivity(mapIntent);
-                } else {
-                    Toast.makeText(this, "Aplikasi peta eksternal tidak ditemukan", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Uri webUri = Uri.parse(String.format(Locale.US,
+                            "https://www.google.com/maps/dir/?api=1&destination=%f,%f",
+                            place.getLatitude(), place.getLongitude()));
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, webUri));
+                    } catch (Exception ex) {
+                        Toast.makeText(this, "Tidak dapat membuka aplikasi peta atau browser", Toast.LENGTH_SHORT).show();
+                    }
                 }
             });
         }

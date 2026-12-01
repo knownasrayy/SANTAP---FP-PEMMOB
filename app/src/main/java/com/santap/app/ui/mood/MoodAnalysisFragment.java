@@ -168,6 +168,10 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
     @Override
     public void onResume() {
         super.onResume();
+        if (repository != null && adapter != null) {
+            repository.recalculateDistances();
+            adapter.notifyDataSetChanged();
+        }
         if (sensorManager != null && accelerometer != null) {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
         }

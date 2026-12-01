@@ -120,7 +120,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Tip: Ketuk titik mana pun di peta (mis. masjid/warung) untuk menandai &amp; simpan ke Favorit."
+            android:text="Tip: Ketuk titik di peta untuk menandai tempat / set Lokasi Saya."
             android:textColor="@color/santap_primary"
             android:textSize="11.5sp"
             android:textStyle="bold" />
