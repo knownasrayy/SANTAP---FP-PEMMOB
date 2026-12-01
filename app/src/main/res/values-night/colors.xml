@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warm Culinary Palette (Dark Mode) -->
+    <color name="santap_primary">#FF7043</color>
+    <color name="santap_on_primary">#FFFFFF</color>
+    <color name="santap_primary_soft">#3E2723</color>
+    <color name="santap_background">#1C1917</color>
+    <color name="santap_surface">#292524</color>
+    <color name="santap_surface_variant">#36302E</color>
+    <color name="santap_text_primary">#FAFAF9</color>
+    <color name="santap_text_muted">#A8A29E</color>
+    <color name="santap_border">#44403C</color>
+
+    <!-- AI Score Badges & Map Pins -->
+    <color name="score_high">#43A047</color>
+    <color name="score_medium">#FBBF24</color>
+    <color name="score_low">#9CA3AF</color>
+
+    <!-- Danger / Logout / Delete -->
+    <color name="santap_danger">#EF4444</color>
+    <color name="santap_white">#FFFFFF</color>
+</resources>
