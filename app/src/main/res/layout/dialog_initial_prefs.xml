@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialog_warm"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Preferensi Makanan Awal"
+        android:textColor="@color/santap_primary"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="Pilih kategori makanan favorit untuk mempersonalisasi rekomendasi AI."
+        android:textColor="@color/santap_text_muted"
+        android:textSize="12.5sp" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/cgDialogInitialPrefs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        app:chipSpacingHorizontal="8dp"
+        app:chipSpacingVertical="6dp"
+        app:singleSelection="false">
+
+        <com.google.android.material.chip.Chip
+            style="@style/Theme.SANTAP.ChipFilter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Berkuah Hangat" />
+
+        <com.google.android.material.chip.Chip
+            style="@style/Theme.SANTAP.ChipFilter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Pedas" />
+
+        <com.google.android.material.chip.Chip
+            style="@style/Theme.SANTAP.ChipFilter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Hemat" />
+
+        <com.google.android.material.chip.Chip
+            style="@style/Theme.SANTAP.ChipFilter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Kafe/Nugas" />
+
+        <com.google.android.material.chip.Chip
+            style="@style/Theme.SANTAP.ChipFilter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Minuman Segar" />
+
+        <com.google.android.material.chip.Chip
+            style="@style/Theme.SANTAP.ChipFilter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Manis" />
+    </com.google.android.material.chip.ChipGroup>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:gravity="end"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancelDialog"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Batal"
+            android:textAllCaps="false"
+            android:textColor="@color/santap_text_muted" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveDialog"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="Simpan"
+            android:textAllCaps="false"
+            android:textColor="@color/santap_on_primary"
+            app:backgroundTint="@color/santap_primary"
+            app:cornerRadius="12dp" />
+    </LinearLayout>
+
+</LinearLayout>

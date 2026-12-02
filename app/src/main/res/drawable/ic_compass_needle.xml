@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- North (Red/Primary) -->
+    <path
+        android:fillColor="@color/santap_primary"
+        android:pathData="M24,4 L29,24 L19,24 Z" />
+    <!-- South (Muted) -->
+    <path
+        android:fillColor="@color/santap_text_muted"
+        android:pathData="M24,44 L29,24 L19,24 Z" />
+    <!-- Center Pivot -->
+    <path
+        android:fillColor="@color/santap_text_primary"
+        android:pathData="M24,21 a3,3 0 1,0 0,6 a3,3 0 1,0 0,-6" />
+</vector>
