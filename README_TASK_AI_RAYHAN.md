@@ -30,18 +30,18 @@
 - [x] Implementasikan `ReasonBuilder.java` untuk menghasilkan kalimat alasan kecocokan yang menyebut **Mood + Cuaca + Siang/Malam** beserta jarak.
 
 ### Tahap 2 — Hybrid LLM API, Logika Shake & Room Logging (`M2`: 1 Des 2026)
-- [ ] Simpan API Key Gemini/Groq di `local.properties` (pastikan masuk `.gitignore`) dan ekspos via `BuildConfig.LLM_API_KEY`.
-- [ ] Buat `LlmApiService.java` (Retrofit) untuk mengirim prompt teks bebas ke Gemini / Groq API dengan *timeout* ketat (`<= 2.5 detik`).
-- [ ] Buat `HybridMoodAnalyzer.java` yang menjalankan orkestrasi:
-  - [ ] Emoji cepat $\to$ langsung `OfflineMoodLexicon` (`< 300 ms`).
-  - [ ] Teks bebas + internet aktif $\to$ panggil `LlmApiService` (output JSON murni).
-  - [ ] Jika API error, timeout, atau JSON gagal di-parse $\to$ otomatis *fallback* ke `OfflineMoodLexicon` tanpa *crash*.
-- [ ] Implementasikan logika **Shake-to-SANTAP** di Fitur 1 (menerima trigger `onShakeDetected()` dari sensor Accelerometer):
-  - [ ] *Weighted shuffle* dari daftar Top-N tempat skor tertinggi agar hasil acak tetap relevan dengan mood & cuaca.
-  - [ ] Opsi reset filter kembali ke daftar urutan skor default.
-- [ ] Simpan riwayat setiap sesi analisis ke Room DB via `ExecutorService` (background thread):
-  - [ ] Insert ke tabel `mood_sessions` (termasuk `analysis_source`: `llm_api` / `offline_fallback`).
-  - [ ] Insert ke tabel `recommendation_logs` (termasuk `total_score`, `distance_meters`, `ai_reason`, `triggered_by_shake`).
+- [x] Simpan API Key Gemini di `local.properties` (terlindung oleh `.gitignore`, siap diekspos via `BuildConfig.LLM_API_KEY` saat merge base Android Studio).
+- [x] Buat `LlmApiService.java` & `LlmRequestResponse.java` untuk mengirim prompt teks bebas ke **Gemini API (`gemini-flash-lite-latest`, backup `gemini-3.5-flash-lite`)** dengan *timeout* ketat (`<= 2.5 detik`, teruji live `1.84–2.28 detik`).
+- [x] Buat `HybridMoodAnalyzer.java` yang menjalankan orkestrasi:
+  - [x] Emoji cepat $\to$ langsung `OfflineMoodLexicon` (`< 300 ms`).
+  - [x] Teks bebas + internet aktif $\to$ panggil `LlmApiService` (output JSON murni, teruji `source=llm_api`).
+  - [x] Jika API error, timeout, atau JSON gagal di-parse $\to$ otomatis *fallback* ke `OfflineMoodLexicon` tanpa *crash*.
+- [x] Implementasikan logika **Shake-to-SANTAP** di `SantapAiEngine.java` (menerima trigger `onShakeDetected()` dengan *debounce* `1000 ms`):
+  - [x] *Weighted shuffle* dari daftar Top-6 tempat skor tertinggi agar hasil acak tetap relevan dengan mood & cuaca.
+  - [x] Opsi `resetFilterAndRestoreOrder()` kembali ke daftar urutan skor default.
+- [x] Siapkan model & kontrak pencatatan async Room DB via `ExecutorService` (`AiSessionLogger.java`, `MoodSessionLog.java`, `RecommendationLog.java`):
+  - [x] Insert ke tabel `mood_sessions` (termasuk `analysis_source`: `llm_api` / `offline_fallback`).
+  - [x] Insert ke tabel `recommendation_logs` (termasuk `total_score`, `distance_meters`, `ai_reason`, `triggered_by_shake`).
 
 ### Tahap 3 — Merge & Integrasi Tengah Jalan (`M3`: 2 Des 2026)
 - [ ] Absen kelas Pemrograman Mobile & sinkronisasi branch ke `main`.

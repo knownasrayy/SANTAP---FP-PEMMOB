@@ -1,0 +1,19 @@
+# Local credentials & secrets (WAJIB diabaikan sesuai SSOT Bagian 11.1)
+local.properties
+
+# Android Studio / Gradle / Build artifacts
+.gradle/
+build/
+app/build/
+.idea/
+*.iml
+*.class
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+.DS_Store
+Thumbs.db
