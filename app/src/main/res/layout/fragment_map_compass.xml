@@ -5,13 +5,13 @@
     android:layout_height="match_parent"
     android:background="@color/santap_background">
 
-    <!-- Bar Filter Atas -->
+    <!-- Bar Pencarian & Filter Atas -->
     <LinearLayout
         android:id="@+id/filterBar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="@color/santap_surface"
-        android:elevation="2dp"
+        android:elevation="3dp"
         android:orientation="vertical"
         android:paddingHorizontal="12dp"
         android:paddingVertical="8dp"
@@ -19,9 +19,59 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
+        <!-- Search Bar (Photon / OpenStreetMap Search) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:hint="Cari masjid, warung, kafe, alamat..."
+                app:boxBackgroundColor="@color/santap_background"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp"
+                app:boxStrokeColor="@color/santap_primary">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etMapSearch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:textColor="@color/santap_text_primary"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMapSearch"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="Cari Lokasi"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                app:backgroundTint="@color/santap_primary"
+                app:cornerRadius="12dp"
+                app:icon="@drawable/ic_search"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconTint="@color/santap_on_primary" />
+        </LinearLayout>
+
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:scrollbars="none">
 
             <LinearLayout
@@ -117,16 +167,17 @@
         </HorizontalScrollView>
 
         <TextView
+            android:id="@+id/tvMapStatusTip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Tip: Ketuk titik di peta untuk menandai tempat / set Lokasi Saya."
+            android:layout_marginTop="2dp"
+            android:text="Tip: Ketuk titik di peta untuk tandai tempat / set Lokasi Saya."
             android:textColor="@color/santap_primary"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Area Peta OSMDroid -->
+    <!-- Area Peta OSMDroid (CartoDB Voyager) -->
     <org.osmdroid.views.MapView
         android:id="@+id/mapView"
         android:layout_width="0dp"
@@ -135,6 +186,65 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/filterBar" />
+
+    <!-- Banner Info Rute OSRM (Muncul saat Rute Aktif) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardRouteInfo"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_margin="12dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/santap_surface"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="4dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/filterBar"
+        app:strokeColor="@color/santap_primary"
+        app:strokeWidth="2dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="12dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvRouteTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Rute ke Tujuan"
+                    android:textColor="@color/santap_primary"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvRouteMetrics"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="1.2 km • ±4 menit (OSRM)"
+                    android:textColor="@color/santap_text_primary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnCloseRoute"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Tutup Rute"
+                android:src="@drawable/ic_close"
+                app:tint="@color/santap_text_muted" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- Legenda Skor (Pojok Kiri Bawah) -->
     <com.google.android.material.card.MaterialCardView
@@ -157,7 +267,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Skor Kecocokan AI"
+                android:text="Skor &amp; Pin Peta"
                 android:textColor="@color/santap_text_primary"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -180,13 +290,13 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="● Abu-abu: &lt; 50 (Alternatif)"
-                android:textColor="@color/score_low"
+                android:text="● Oranye: Posisi / Pin Saya"
+                android:textColor="@color/santap_primary"
                 android:textSize="11sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- FAB Recenter & Mode Kampus (Pojok Kanan Bawah) -->
+    <!-- FAB Recenter & Muat POI Sekitar (Pojok Kanan Bawah) -->
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -198,6 +308,20 @@
         app:layout_constraintEnd_toEndOf="parent">
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLoadNearbyPois"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="6dp"
+            android:text="Muat POI Sekitar"
+            android:textAllCaps="false"
+            android:textSize="11.5sp"
+            app:backgroundTint="@color/santap_surface"
+            app:cornerRadius="50dp"
+            app:strokeColor="@color/santap_primary"
+            app:strokeWidth="1dp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCampusPreset"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
@@ -205,7 +329,7 @@
             android:layout_marginBottom="8dp"
             android:text="Mode Kampus"
             android:textAllCaps="false"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
             app:backgroundTint="@color/santap_primary_soft"
             app:cornerRadius="50dp" />
 
@@ -213,7 +337,7 @@
             android:id="@+id/fabRecenter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:contentDescription="Recenter GPS"
+            android:contentDescription="Lokasi Saya"
             app:backgroundTint="@color/santap_primary"
             app:srcCompat="@drawable/ic_my_location"
             app:tint="@color/santap_on_primary" />

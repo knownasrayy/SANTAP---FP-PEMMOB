@@ -1,20 +1,20 @@
 package com.santap.app.ui.map;
 
 import android.Manifest;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.location.Location;
-import android.location.LocationListener;
-import android.location.LocationManager;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,41 +26,55 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.santap.app.R;
+import com.santap.app.data.MapApiService;
 import com.santap.app.data.SantapRepository;
 import com.santap.app.data.model.Place;
 import com.santap.app.ui.detail.PlaceDetailActivity;
 
-import org.osmdroid.config.Configuration;
+import org.json.JSONObject;
 import org.osmdroid.events.MapEventsReceiver;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.tileprovider.tilesource.XYTileSource;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
 import org.osmdroid.views.overlay.Marker;
-
-import org.json.JSONObject;
+import org.osmdroid.views.overlay.Polyline;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MapCompassFragment extends Fragment implements LocationListener {
+public class MapCompassFragment extends Fragment {
 
     private MapView mapView;
     private SantapRepository repository;
-    private LocationManager locationManager;
-    private final ExecutorService networkExecutor = Executors.newSingleThreadExecutor();
+    private FusedLocationProviderClient fusedLocationClient;
+    private final ExecutorService networkExecutor = Executors.newFixedThreadPool(2);
+
+    private TextInputEditText etMapSearch;
+    private MaterialCardView cardRouteInfo;
+    private TextView tvRouteTitle;
+    private TextView tvRouteMetrics;
+
+    private Polyline activeRouteLine;
+    private Place activeRouteTarget;
+    private boolean hasLoadedInitialOverpass = false;
 
     private double maxRadiusMeters = 3000.0;
     private int selectedPriceTier = 0; // 0 = Semua
@@ -68,9 +82,9 @@ public class MapCompassFragment extends Fragment implements LocationListener {
     private final ActivityResultLauncher<String> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
                 if (isGranted) {
-                    startLocationUpdates();
+                    fetchFusedLocation();
                 } else {
-                    Toast.makeText(requireContext(), "Izin GPS ditolak, memakai lokasi Kampus Surabaya.", Toast.LENGTH_SHORT).show();
+                    fetchIpLocationFallback();
                 }
             });
 
@@ -78,7 +92,8 @@ public class MapCompassFragment extends Fragment implements LocationListener {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        Configuration.getInstance().setUserAgentValue(requireContext().getPackageName());
+        org.osmdroid.config.Configuration.getInstance()
+                .setUserAgentValue(requireContext().getPackageName());
         return inflater.inflate(R.layout.fragment_map_compass, container, false);
     }
 
@@ -86,10 +101,17 @@ public class MapCompassFragment extends Fragment implements LocationListener {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         repository = SantapRepository.getInstance();
-        locationManager = (LocationManager) requireContext().getSystemService(Context.LOCATION_SERVICE);
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireContext());
+
+        etMapSearch = view.findViewById(R.id.etMapSearch);
+        MaterialButton btnMapSearch = view.findViewById(R.id.btnMapSearch);
+        cardRouteInfo = view.findViewById(R.id.cardRouteInfo);
+        tvRouteTitle = view.findViewById(R.id.tvRouteTitle);
+        tvRouteMetrics = view.findViewById(R.id.tvRouteMetrics);
+        ImageButton btnCloseRoute = view.findViewById(R.id.btnCloseRoute);
 
         mapView = view.findViewById(R.id.mapView);
-        mapView.setTileSource(TileSourceFactory.MAPNIK);
+        setupCartoDbTileSource();
         mapView.setMultiTouchControls(true);
         mapView.getController().setZoom(15.5);
         mapView.getController().setCenter(new GeoPoint(repository.getCurrentLat(), repository.getCurrentLon()));
@@ -98,6 +120,18 @@ public class MapCompassFragment extends Fragment implements LocationListener {
         ChipGroup cgPrice = view.findViewById(R.id.cgPrice);
         FloatingActionButton fabRecenter = view.findViewById(R.id.fabRecenter);
         MaterialButton btnCampusPreset = view.findViewById(R.id.btnCampusPreset);
+        MaterialButton btnLoadNearbyPois = view.findViewById(R.id.btnLoadNearbyPois);
+
+        btnMapSearch.setOnClickListener(v -> performSearch());
+        etMapSearch.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                performSearch();
+                return true;
+            }
+            return false;
+        });
+
+        btnCloseRoute.setOnClickListener(v -> clearActiveRoute());
 
         cgRadius.setOnCheckedStateChangeListener((group, checkedIds) -> {
             if (checkedIds.contains(R.id.chip500m)) maxRadiusMeters = 500.0;
@@ -117,46 +151,98 @@ public class MapCompassFragment extends Fragment implements LocationListener {
         fabRecenter.setOnClickListener(v -> recenterToMyLocation());
 
         btnCampusPreset.setOnClickListener(v -> {
-            repository.updateLocation(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON);
-            mapView.getController().animateTo(new GeoPoint(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON));
-            renderMarkers();
-            Toast.makeText(requireContext(), "Mode Kampus ITS Surabaya aktif", Toast.LENGTH_SHORT).show();
+            applyNewUserLocation(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, "Mode Kampus ITS");
+            loadNearbyOverpassPois(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, false);
+        });
+
+        btnLoadNearbyPois.setOnClickListener(v -> {
+            GeoPoint center = (GeoPoint) mapView.getMapCenter();
+            loadNearbyOverpassPois(center.getLatitude(), center.getLongitude(), true);
         });
 
         renderMarkers();
         recenterToMyLocation();
     }
 
+    /**
+     * Uses CartoDB Voyager (Light Mode) / Dark Matter (Dark Mode) for a clean, modern map UI.
+     */
+    private void setupCartoDbTileSource() {
+        int nightModeFlags = requireContext().getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
+        boolean isNight = nightModeFlags == Configuration.UI_MODE_NIGHT_YES;
+
+        XYTileSource tileSource = isNight
+                ? new XYTileSource("CartoDarkMatter", 0, 19, 256, ".png",
+                new String[]{
+                        "https://a.basemaps.cartocdn.com/dark_all/",
+                        "https://b.basemaps.cartocdn.com/dark_all/",
+                        "https://c.basemaps.cartocdn.com/dark_all/",
+                        "https://d.basemaps.cartocdn.com/dark_all/"
+                }, "© OpenStreetMap contributors © CARTO")
+                : new XYTileSource("CartoVoyager", 0, 19, 256, ".png",
+                new String[]{
+                        "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+                        "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+                        "https://c.basemaps.cartocdn.com/rastertiles/voyager/",
+                        "https://d.basemaps.cartocdn.com/rastertiles/voyager/"
+                }, "© OpenStreetMap contributors © CARTO");
+
+        mapView.setTileSource(tileSource);
+    }
+
     private void recenterToMyLocation() {
-        checkAndStartLocation();
-        Location bestLoc = getBestLastKnownLocation();
-        if (bestLoc != null && !isEmulatorUsDefault(bestLoc.getLatitude(), bestLoc.getLongitude())) {
-            applyNewUserLocation(bestLoc.getLatitude(), bestLoc.getLongitude(), "Lokasi GPS");
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED) {
+            fetchFusedLocation();
         } else {
-            // Emulator GPS defaults to Mountain View (USA) or GPS unavailable: resolve real laptop/network location
-            fetchIpLocationFallback();
+            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
         }
     }
 
-    private Location getBestLastKnownLocation() {
-        if (locationManager == null) return null;
+    private void fetchFusedLocation() {
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
-            return null;
+            fetchIpLocationFallback();
+            return;
         }
-        try {
-            Location gps = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-            Location net = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
-            if (gps != null && !isEmulatorUsDefault(gps.getLatitude(), gps.getLongitude())) return gps;
-            if (net != null && !isEmulatorUsDefault(net.getLatitude(), net.getLongitude())) return net;
-            return gps != null ? gps : net;
-        } catch (SecurityException e) {
-            return null;
+        fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+                .addOnSuccessListener(location -> {
+                    if (!isAdded()) return;
+                    if (location != null && !isEmulatorUsDefault(location.getLatitude(), location.getLongitude())) {
+                        applyNewUserLocation(location.getLatitude(), location.getLongitude(), "Fused GPS");
+                        if (!hasLoadedInitialOverpass) {
+                            hasLoadedInitialOverpass = true;
+                            loadNearbyOverpassPois(location.getLatitude(), location.getLongitude(), false);
+                        }
+                    } else {
+                        fetchLastKnownOrIpFallback();
+                    }
+                })
+                .addOnFailureListener(e -> fetchLastKnownOrIpFallback());
+    }
+
+    private void fetchLastKnownOrIpFallback() {
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            fetchIpLocationFallback();
+            return;
         }
+        fusedLocationClient.getLastLocation().addOnSuccessListener(location -> {
+            if (!isAdded()) return;
+            if (location != null && !isEmulatorUsDefault(location.getLatitude(), location.getLongitude())) {
+                applyNewUserLocation(location.getLatitude(), location.getLongitude(), "Fused GPS");
+                if (!hasLoadedInitialOverpass) {
+                    hasLoadedInitialOverpass = true;
+                    loadNearbyOverpassPois(location.getLatitude(), location.getLongitude(), false);
+                }
+            } else {
+                fetchIpLocationFallback();
+            }
+        }).addOnFailureListener(e -> fetchIpLocationFallback());
     }
 
     private boolean isEmulatorUsDefault(double lat, double lon) {
-        // Android Emulator default GPS is Mountain View, California (~37.42, -122.08)
         return lat > 15.0 && lon < -50.0;
     }
 
@@ -170,9 +256,7 @@ public class MapCompassFragment extends Fragment implements LocationListener {
                 BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 StringBuilder sb = new StringBuilder();
                 String line;
-                while ((line = reader.readLine()) != null) {
-                    sb.append(line);
-                }
+                while ((line = reader.readLine()) != null) sb.append(line);
                 reader.close();
 
                 JSONObject json = new JSONObject(sb.toString());
@@ -181,18 +265,127 @@ public class MapCompassFragment extends Fragment implements LocationListener {
                     double lon = json.getDouble("lon");
                     String city = json.optString("city", "Lokasi Saat Ini");
                     if (isAdded()) {
-                        requireActivity().runOnUiThread(() ->
-                                applyNewUserLocation(lat, lon, "Lokasi Jaringan (" + city + ")"));
+                        requireActivity().runOnUiThread(() -> {
+                            applyNewUserLocation(lat, lon, "Lokasi Jaringan (" + city + ")");
+                            if (!hasLoadedInitialOverpass) {
+                                hasLoadedInitialOverpass = true;
+                                loadNearbyOverpassPois(lat, lon, false);
+                            }
+                        });
                     }
                     return;
                 }
             } catch (Exception ignored) {
             }
             if (isAdded()) {
-                requireActivity().runOnUiThread(() ->
-                        applyNewUserLocation(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, "Surabaya"));
+                requireActivity().runOnUiThread(() -> {
+                    applyNewUserLocation(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, "Surabaya");
+                    if (!hasLoadedInitialOverpass) {
+                        hasLoadedInitialOverpass = true;
+                        loadNearbyOverpassPois(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, false);
+                    }
+                });
             }
         });
+    }
+
+    private void loadNearbyOverpassPois(double lat, double lon, boolean showToast) {
+        if (showToast && isAdded()) {
+            Toast.makeText(requireContext(), "Memuat masjid & kuliner nyata dari Overpass API...", Toast.LENGTH_SHORT).show();
+        }
+        networkExecutor.execute(() -> {
+            List<Place> fetched = MapApiService.fetchNearbyOverpassPois(lat, lon, 1500, 1000);
+            int added = repository.mergeOverpassPlaces(fetched);
+            if (isAdded()) {
+                requireActivity().runOnUiThread(() -> {
+                    renderMarkers();
+                    if (showToast) {
+                        String msg = added > 0
+                                ? "Berhasil memuat " + added + " tempat baru dari OpenStreetMap!"
+                                : "Semua tempat sekitar sudah termuat di peta.";
+                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
+    }
+
+    private void performSearch() {
+        String query = etMapSearch.getText() != null ? etMapSearch.getText().toString().trim() : "";
+        if (TextUtils.isEmpty(query)) {
+            Toast.makeText(requireContext(), "Ketik nama tempat yang ingin dicari", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(requireContext(), "Mencari \"" + query + "\"...", Toast.LENGTH_SHORT).show();
+        networkExecutor.execute(() -> {
+            List<MapApiService.SearchResult> results = MapApiService.searchPlacesPhoton(
+                    query, repository.getCurrentLat(), repository.getCurrentLon());
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                if (results.isEmpty()) {
+                    Toast.makeText(requireContext(), "Lokasi tidak ditemukan. Coba kata kunci lain.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String[] labels = new String[results.size()];
+                for (int i = 0; i < results.size(); i++) {
+                    labels[i] = results.get(i).name + "\n" + results.get(i).subtitle;
+                }
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Hasil Pencarian: " + query)
+                        .setItems(labels, (dialog, which) -> {
+                            MapApiService.SearchResult chosen = results.get(which);
+                            GeoPoint target = new GeoPoint(chosen.lat, chosen.lon);
+                            mapView.getController().setZoom(16.5);
+                            mapView.getController().animateTo(target);
+                            showAddPinDialog(target, chosen.name, chosen.subtitle);
+                        })
+                        .setNegativeButton("Tutup", null)
+                        .show();
+            });
+        });
+    }
+
+    private void drawOsrmRouteTo(Place destination) {
+        if (destination == null || !isAdded()) return;
+        activeRouteTarget = destination;
+        Toast.makeText(requireContext(), "Menghitung rute jalan ke " + destination.getName() + "...", Toast.LENGTH_SHORT).show();
+
+        networkExecutor.execute(() -> {
+            MapApiService.RouteResult route = MapApiService.fetchOsrmRoute(
+                    repository.getCurrentLat(), repository.getCurrentLon(),
+                    destination.getLatitude(), destination.getLongitude());
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                if (route == null || route.points.isEmpty()) {
+                    Toast.makeText(requireContext(), "Gagal memuat rute OSRM (cek koneksi internet).", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                activeRouteLine = new Polyline();
+                activeRouteLine.setPoints(route.points);
+                activeRouteLine.getOutlinePaint().setColor(ContextCompat.getColor(requireContext(), R.color.santap_primary));
+                activeRouteLine.getOutlinePaint().setStrokeWidth(11f);
+
+                String distText = route.distanceMeters < 1000
+                        ? Math.round(route.distanceMeters) + " m"
+                        : String.format(Locale.getDefault(), "%.1f km", route.distanceMeters / 1000.0);
+                int mins = Math.max(1, (int) Math.round(route.durationSeconds / 60.0));
+
+                cardRouteInfo.setVisibility(View.VISIBLE);
+                tvRouteTitle.setText("Rute ke " + destination.getName());
+                tvRouteMetrics.setText(distText + " • ±" + mins + " menit (OSRM Road Routing)");
+
+                renderMarkers();
+                mapView.getController().setZoom(15.5);
+                mapView.getController().animateTo(new GeoPoint(destination.getLatitude(), destination.getLongitude()));
+            });
+        });
+    }
+
+    private void clearActiveRoute() {
+        activeRouteLine = null;
+        activeRouteTarget = null;
+        cardRouteInfo.setVisibility(View.GONE);
+        renderMarkers();
     }
 
     private void applyNewUserLocation(double lat, double lon, String sourceLabel) {
@@ -208,37 +401,40 @@ public class MapCompassFragment extends Fragment implements LocationListener {
     }
 
     private void renderMarkers() {
-        if (mapView == null) return;
+        if (mapView == null || !isAdded()) return;
         mapView.getOverlays().clear();
 
-        // Tap anywhere on the map (e.g., Masjid, warung, gedung) to pin & save to Favorit
         MapEventsOverlay tapOverlay = new MapEventsOverlay(new MapEventsReceiver() {
             @Override
             public boolean singleTapConfirmedHelper(GeoPoint p) {
-                showAddPinDialog(p);
+                showAddPinDialog(p, "", "");
                 return true;
             }
 
             @Override
             public boolean longPressHelper(GeoPoint p) {
-                showAddPinDialog(p);
+                showAddPinDialog(p, "", "");
                 return true;
             }
         });
         mapView.getOverlays().add(tapOverlay);
 
-        // Marker Posisi Pengguna
+        if (activeRouteLine != null) {
+            mapView.getOverlays().add(activeRouteLine);
+        }
+
         Marker userMarker = new Marker(mapView);
         userMarker.setPosition(new GeoPoint(repository.getCurrentLat(), repository.getCurrentLon()));
-        userMarker.setTitle("Posisi Anda");
+        userMarker.setTitle("Posisi Saya");
         userMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
         userMarker.setIcon(createColoredPin(ContextCompat.getColor(requireContext(), R.color.santap_primary)));
         mapView.getOverlays().add(userMarker);
 
         for (Place place : repository.getPlaces()) {
-            boolean isUserPinned = place.getId() >= 100;
-            if (!isUserPinned && place.getDistanceMeters() > maxRadiusMeters) continue;
-            if (!isUserPinned && selectedPriceTier != 0 && place.getPriceTier() != selectedPriceTier) continue;
+            boolean isUserPinned = place.getId() >= 100 && place.getId() < 1000;
+            boolean isRouteTarget = activeRouteTarget != null && activeRouteTarget.getId() == place.getId();
+            if (!isUserPinned && !isRouteTarget && place.getDistanceMeters() > maxRadiusMeters) continue;
+            if (!isUserPinned && !isRouteTarget && selectedPriceTier != 0 && place.getPriceTier() != selectedPriceTier) continue;
 
             Marker marker = new Marker(mapView);
             marker.setPosition(new GeoPoint(place.getLatitude(), place.getLongitude()));
@@ -247,7 +443,7 @@ public class MapCompassFragment extends Fragment implements LocationListener {
             marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
 
             int pinColor;
-            if (isUserPinned) {
+            if (isUserPinned || isRouteTarget) {
                 pinColor = ContextCompat.getColor(requireContext(), R.color.santap_primary);
             } else if (place.getAiScore() >= 75) {
                 pinColor = ContextCompat.getColor(requireContext(), R.color.score_high);
@@ -268,7 +464,7 @@ public class MapCompassFragment extends Fragment implements LocationListener {
         mapView.invalidate();
     }
 
-    private void showAddPinDialog(GeoPoint point) {
+    private void showAddPinDialog(GeoPoint point, String prefillName, String prefillAddress) {
         View dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_add_map_pin, null);
         TextView tvPinCoords = dialogView.findViewById(R.id.tvPinCoords);
         TextInputEditText etPinName = dialogView.findViewById(R.id.etPinName);
@@ -278,6 +474,9 @@ public class MapCompassFragment extends Fragment implements LocationListener {
         MaterialButton btnSetAsMyLocation = dialogView.findViewById(R.id.btnSetAsMyLocation);
         MaterialButton btnCancel = dialogView.findViewById(R.id.btnCancelPin);
         MaterialButton btnSave = dialogView.findViewById(R.id.btnSavePin);
+
+        if (!TextUtils.isEmpty(prefillName)) etPinName.setText(prefillName);
+        if (!TextUtils.isEmpty(prefillAddress)) etPinAddress.setText(prefillAddress);
 
         tvPinCoords.setText(String.format(Locale.US, "Koordinat: %.5f, %.5f",
                 point.getLatitude(), point.getLongitude()));
@@ -310,13 +509,14 @@ public class MapCompassFragment extends Fragment implements LocationListener {
             }
 
             boolean saveFav = cbSaveToFavorite.isChecked();
-            repository.addCustomPlace(name, category, point.getLatitude(), point.getLongitude(), address, saveFav);
+            Place saved = repository.addCustomPlace(name, category, point.getLatitude(), point.getLongitude(), address, saveFav);
             renderMarkers();
             dialog.dismiss();
 
             Toast.makeText(requireContext(),
                     saveFav ? "\"" + name + "\" ditandai & masuk ke Tab Favorit!" : "\"" + name + "\" ditandai di peta.",
                     Toast.LENGTH_SHORT).show();
+            drawOsrmRouteTo(saved);
         });
 
         dialog.show();
@@ -331,38 +531,15 @@ public class MapCompassFragment extends Fragment implements LocationListener {
         return drawable;
     }
 
-    private void checkAndStartLocation() {
-        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED) {
-            startLocationUpdates();
-        } else {
-            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
-        }
-    }
-
-    private void startLocationUpdates() {
-        if (locationManager == null) return;
-        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) {
-            return;
-        }
-        try {
-            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 4000L, 10f, this);
-            } else if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 4000L, 10f, this);
-            }
-        } catch (SecurityException ignored) {
-        }
-    }
-
     @Override
     public void onResume() {
         super.onResume();
         if (mapView != null) mapView.onResume();
-        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED) {
-            startLocationUpdates();
+
+        Place pendingRoute = repository.getPendingRoutePlace();
+        if (pendingRoute != null) {
+            repository.setPendingRoutePlace(null);
+            drawOsrmRouteTo(pendingRoute);
         }
     }
 
@@ -370,20 +547,5 @@ public class MapCompassFragment extends Fragment implements LocationListener {
     public void onPause() {
         super.onPause();
         if (mapView != null) mapView.onPause();
-        if (locationManager != null) {
-            locationManager.removeUpdates(this);
-        }
-    }
-
-    @Override
-    public void onLocationChanged(@NonNull Location location) {
-        if (isEmulatorUsDefault(location.getLatitude(), location.getLongitude())) {
-            return;
-        }
-        repository.updateLocation(location.getLatitude(), location.getLongitude());
-        if (mapView != null) {
-            mapView.getController().animateTo(new GeoPoint(location.getLatitude(), location.getLongitude()));
-        }
-        renderMarkers();
     }
 }

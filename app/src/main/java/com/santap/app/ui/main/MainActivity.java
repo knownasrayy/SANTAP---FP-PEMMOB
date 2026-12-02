@@ -7,6 +7,7 @@ import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.santap.app.R;
+import com.santap.app.data.SantapRepository;
 import com.santap.app.ui.favorite.FavoriteHistoryFragment;
 import com.santap.app.ui.map.MapCompassFragment;
 import com.santap.app.ui.mood.MoodAnalysisFragment;
@@ -52,6 +53,16 @@ public class MainActivity extends AppCompatActivity {
     public void switchToTab(int menuItemId) {
         if (bottomNavigation != null) {
             bottomNavigation.setSelectedItemId(menuItemId);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (SantapRepository.getInstance().getPendingRoutePlace() != null && bottomNavigation != null) {
+            if (bottomNavigation.getSelectedItemId() != R.id.nav_map) {
+                bottomNavigation.setSelectedItemId(R.id.nav_map);
+            }
         }
     }
 }

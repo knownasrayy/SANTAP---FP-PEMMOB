@@ -40,6 +40,9 @@ dependencies {
     // OpenStreetMap (OSMDroid)
     implementation 'org.osmdroid:osmdroid-android:6.1.20'
 
+    // Google Play Services Location (FusedLocationProviderClient - free, no billing)
+    implementation 'com.google.android.gms:play-services-location:21.3.0'
+
     // Room Database (Java annotationProcessor)
     implementation 'androidx.room:room-runtime:2.6.1'
     annotationProcessor 'androidx.room:room-compiler:2.6.1'

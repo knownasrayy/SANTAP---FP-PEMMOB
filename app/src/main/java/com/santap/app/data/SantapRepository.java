@@ -18,6 +18,7 @@ public class SantapRepository {
     private final List<Place> places = new ArrayList<>();
     private final List<AiHistoryItem> aiHistory = new ArrayList<>();
     private int nextPlaceId = 100;
+    private Place pendingRoutePlace = null;
 
     private double currentLat = DEFAULT_LAT;
     private double currentLon = DEFAULT_LON;
@@ -77,6 +78,33 @@ public class SantapRepository {
                 "26°C • Hujan Ringan • Malam", "Bakmi & Soto Hangat Cak Har", 92));
         aiHistory.add(new AiHistoryItem("Kemarin, 12:15", "Stres • \"butuh tempat adem buat nugas\"",
                 "33°C • Cerah Terik • Siang", "Kopi & Ruang Nugas Keputih", 88));
+    }
+
+    public Place getPendingRoutePlace() { return pendingRoutePlace; }
+    public void setPendingRoutePlace(Place place) { this.pendingRoutePlace = place; }
+
+    public int mergeOverpassPlaces(List<Place> fetched) {
+        if (fetched == null || fetched.isEmpty()) return 0;
+        int added = 0;
+        for (Place incoming : fetched) {
+            boolean duplicate = false;
+            for (Place existing : places) {
+                if (existing.getName().equalsIgnoreCase(incoming.getName())) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) {
+                incoming.setDistanceMeters(haversineMeters(currentLat, currentLon,
+                        incoming.getLatitude(), incoming.getLongitude()));
+                places.add(incoming);
+                added++;
+            }
+        }
+        if (added > 0) {
+            sortPlacesByDistance();
+        }
+        return added;
     }
 
     public List<Place> getPlaces() {

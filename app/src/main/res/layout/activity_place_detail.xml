@@ -221,11 +221,29 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp" />
 
+        <!-- Tombol Rute Langsung di Peta SANTAP (OSRM) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRouteInMap"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="20dp"
+            android:text="Gambar Rute Jalan di Peta SANTAP (OSRM)"
+            android:textAllCaps="false"
+            android:textColor="@color/santap_primary"
+            android:textStyle="bold"
+            app:backgroundTint="@color/santap_primary_soft"
+            app:cornerRadius="12dp"
+            app:icon="@drawable/ic_map"
+            app:iconTint="@color/santap_primary"
+            app:strokeColor="@color/santap_primary"
+            app:strokeWidth="1dp" />
+
         <!-- Bar Tombol Bawah (2 Kolom) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="10dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton

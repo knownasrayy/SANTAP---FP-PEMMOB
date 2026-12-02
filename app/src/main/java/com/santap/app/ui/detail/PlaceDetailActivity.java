@@ -73,6 +73,7 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
         ivCompassNeedle = findViewById(R.id.ivCompassNeedle);
         ChipGroup cgVibeTags = findViewById(R.id.cgDetailVibeTags);
         btnToggleFavorite = findViewById(R.id.btnToggleFavorite);
+        MaterialButton btnRouteInMap = findViewById(R.id.btnRouteInMap);
         MaterialButton btnNavigate = findViewById(R.id.btnNavigate);
 
         btnBack.setOnClickListener(v -> finish());
@@ -106,6 +107,11 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
                 updateFavoriteButtonText();
                 Toast.makeText(this, place.isFavorite()
                         ? "Disimpan ke Favorit" : "Dihapus dari Favorit", Toast.LENGTH_SHORT).show();
+            });
+
+            btnRouteInMap.setOnClickListener(v -> {
+                repository.setPendingRoutePlace(place);
+                finish();
             });
 
             btnNavigate.setOnClickListener(v -> {
