@@ -25,8 +25,16 @@ public class PlaceRecommendationAdapter extends RecyclerView.Adapter<PlaceRecomm
     private final OnPlaceClickListener listener;
 
     public PlaceRecommendationAdapter(List<Place> items, OnPlaceClickListener listener) {
-        this.items = items;
+        this.items = items != null ? new java.util.ArrayList<>(items) : new java.util.ArrayList<>();
         this.listener = listener;
+    }
+
+    public void submitPlaces(List<Place> newItems) {
+        this.items.clear();
+        if (newItems != null) {
+            this.items.addAll(newItems);
+        }
+        notifyDataSetChanged();
     }
 
     @NonNull

@@ -3,6 +3,8 @@ package com.santap.app.data;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -30,8 +32,8 @@ public class SessionManager {
         prefs.edit()
                 .putString(KEY_NAME, name)
                 .putString(KEY_EMAIL, email)
-                .putString(KEY_PASSWORD, password)
-                .putStringSet(KEY_INITIAL_PREFS, foodPrefs != null ? foodPrefs : new HashSet<>())
+                .putString(KEY_PASSWORD, hashPassword(password))
+                .putStringSet(KEY_INITIAL_PREFS, foodPrefs != null ? new HashSet<>(foodPrefs) : new HashSet<>())
                 .putBoolean(KEY_IS_LOGGED_IN, false)
                 .apply();
     }
@@ -39,18 +41,24 @@ public class SessionManager {
     public boolean loginUser(String email, String password) {
         String savedEmail = prefs.getString(KEY_EMAIL, "");
         String savedPass = prefs.getString(KEY_PASSWORD, "");
+        String hashedInput = hashPassword(password);
         if (savedEmail.isEmpty()) {
             // Allow first-time local demo login if no user registered yet
             prefs.edit()
                     .putString(KEY_NAME, extractNameFromEmail(email))
                     .putString(KEY_EMAIL, email)
-                    .putString(KEY_PASSWORD, password)
+                    .putString(KEY_PASSWORD, hashedInput)
                     .putBoolean(KEY_IS_LOGGED_IN, true)
                     .apply();
             return true;
         }
-        if (savedEmail.equalsIgnoreCase(email) && savedPass.equals(password)) {
-            prefs.edit().putBoolean(KEY_IS_LOGGED_IN, true).apply();
+        // Mendukung verifikasi hash SHA-256 serta migrasi transparan akun demo lama
+        if (savedEmail.equalsIgnoreCase(email) && (savedPass.equals(hashedInput) || savedPass.equals(password))) {
+            SharedPreferences.Editor editor = prefs.edit().putBoolean(KEY_IS_LOGGED_IN, true);
+            if (!savedPass.equals(hashedInput)) {
+                editor.putString(KEY_PASSWORD, hashedInput);
+            }
+            editor.apply();
             return true;
         }
         return false;
@@ -78,18 +86,35 @@ public class SessionManager {
             editor.putString(KEY_EMAIL, newEmail.trim());
         }
         if (newPassword != null && !newPassword.trim().isEmpty()) {
-            editor.putString(KEY_PASSWORD, newPassword.trim());
+            editor.putString(KEY_PASSWORD, hashPassword(newPassword.trim()));
         }
         editor.apply();
     }
 
     public Set<String> getInitialPrefs() {
         Set<String> defaults = new HashSet<>(Arrays.asList("Berkuah Hangat", "Hemat"));
-        return prefs.getStringSet(KEY_INITIAL_PREFS, defaults);
+        Set<String> stored = prefs.getStringSet(KEY_INITIAL_PREFS, defaults);
+        return stored != null ? new HashSet<>(stored) : defaults;
     }
 
     public void setInitialPrefs(Set<String> newPrefs) {
-        prefs.edit().putStringSet(KEY_INITIAL_PREFS, newPrefs).apply();
+        prefs.edit().putStringSet(KEY_INITIAL_PREFS, newPrefs != null ? new HashSet<>(newPrefs) : new HashSet<>()).apply();
+    }
+
+    private static String hashPassword(String rawPassword) {
+        if (rawPassword == null) return "";
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(("santap_v1:" + rawPassword).getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2 + 7);
+            sb.append("sha256:");
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            return rawPassword;
+        }
     }
 
     public boolean isCampusPresetEnabled() {

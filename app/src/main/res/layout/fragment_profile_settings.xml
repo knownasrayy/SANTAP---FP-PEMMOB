@@ -120,7 +120,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Edit Username &amp; Foto Profil"
+                        android:text="Edit Username Profil"
                         android:textColor="@color/santap_text_primary"
                         android:textSize="14.5sp" />
 

@@ -6,6 +6,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.util.Patterns;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -132,8 +133,8 @@ public class ProfileSettingsFragment extends Fragment {
         btnSave.setOnClickListener(v -> {
             String newEmail = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
             String newPass = etPass.getText() != null ? etPass.getText().toString().trim() : "";
-            if (TextUtils.isEmpty(newEmail)) {
-                Toast.makeText(requireContext(), "Email tidak boleh kosong", Toast.LENGTH_SHORT).show();
+            if (TextUtils.isEmpty(newEmail) || !Patterns.EMAIL_ADDRESS.matcher(newEmail).matches()) {
+                Toast.makeText(requireContext(), "Format email tidak valid", Toast.LENGTH_SHORT).show();
                 return;
             }
             sessionManager.updateCredentials(newEmail, newPass);

@@ -24,6 +24,77 @@ import java.util.Locale;
  */
 public class MapApiService {
 
+    public static class WeatherResult {
+        public final float temperatureC;
+        public final int relativeHumidity;
+        public final int weatherCode;
+        public final boolean isDay;
+        public final boolean isRaining;
+        public final String summary;
+
+        public WeatherResult(
+                float temperatureC,
+                int relativeHumidity,
+                int weatherCode,
+                boolean isDay,
+                boolean isRaining,
+                String summary
+        ) {
+            this.temperatureC = temperatureC;
+            this.relativeHumidity = relativeHumidity;
+            this.weatherCode = weatherCode;
+            this.isDay = isDay;
+            this.isRaining = isRaining;
+            this.summary = summary;
+        }
+    }
+
+    /**
+     * Memuat cuaca real-time gratis tanpa API key dari Open-Meteo API (BUG-SANTAP-003).
+     * Mengembalikan null jika offline/timeout agar aplikasi otomatis mempertahankan cache/fallback.
+     */
+    public static WeatherResult fetchOpenMeteoWeather(double lat, double lon) {
+        try {
+            String urlStr = String.format(Locale.US,
+                    "https://api.open-meteo.com/v1/forecast?latitude=%.5f&longitude=%.5f"
+                            + "&current=temperature_2m,relative_humidity_2m,weather_code,is_day&timezone=auto",
+                    lat, lon);
+            String body = httpGet(urlStr, 4000);
+            if (body == null) return null;
+
+            JSONObject root = new JSONObject(body);
+            JSONObject current = root.optJSONObject("current");
+            if (current == null) return null;
+
+            float tempC = (float) current.optDouble("temperature_2m", 28.0);
+            int humidity = current.optInt("relative_humidity_2m", 75);
+            int code = current.optInt("weather_code", 0);
+            boolean isDay = current.optInt("is_day", 1) == 1;
+            boolean isRaining = isRainWmoCode(code);
+            String condition = describeWmoCode(code);
+            String summary = String.format(Locale.ROOT, "%.0f°C • %s", tempC, condition);
+            return new WeatherResult(tempC, humidity, code, isDay, isRaining, summary);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static boolean isRainWmoCode(int code) {
+        return (code >= 51 && code <= 67) || (code >= 80 && code <= 99);
+    }
+
+    private static String describeWmoCode(int code) {
+        if (code == 0) return "Cerah";
+        if (code >= 1 && code <= 3) return "Cerah Berawan";
+        if (code == 45 || code == 48) return "Berkabut";
+        if (code >= 51 && code <= 57) return "Gerimis";
+        if (code >= 61 && code <= 65) return "Hujan Ringan";
+        if (code >= 66 && code <= 67) return "Hujan Dingin";
+        if (code >= 80 && code <= 82) return "Hujan Lebat";
+        if (code >= 95 && code <= 99) return "Hujan Petir";
+        return "Berawan";
+    }
+
     public static class SearchResult {
         public final String name;
         public final String subtitle;

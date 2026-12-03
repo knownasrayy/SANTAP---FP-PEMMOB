@@ -171,7 +171,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Tip: Ketuk titik di peta untuk tandai tempat / set Lokasi Saya."
+            android:text="Tip: Tekan lama titik di peta untuk tandai tempat / set Lokasi Saya."
             android:textColor="@color/santap_primary"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -285,6 +285,13 @@
                 android:layout_height="wrap_content"
                 android:text="● Kuning: 50 – 74 (Cukup)"
                 android:textColor="@color/score_medium"
+                android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="● Abu-abu: &lt; 50 (Kurang Cocok)"
+                android:textColor="@color/score_low"
                 android:textSize="11sp" />
 
             <TextView

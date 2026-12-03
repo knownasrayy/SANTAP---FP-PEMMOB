@@ -1,11 +1,13 @@
 package com.santap.app.ui.sensor;
 
+import android.app.Activity;
 import android.content.Context;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,8 +26,13 @@ import java.util.Locale;
 
 public class SensorDashboardFragment extends Fragment implements SensorEventListener {
 
+    private static final long UI_THROTTLE_MS = 120L;
+    private static final long LUX_THEME_DWELL_MS = 1500L;
+
     private SantapRepository repository;
 
+    private TextView tvWeatherTitle;
+    private TextView tvWeatherDetail;
     private TextView tvGpsValue;
     private TextView tvAccelValue;
     private TextView tvAccelStatus;
@@ -45,6 +52,11 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
     private final float[] orientation = new float[3];
     private boolean hasAccel = false;
     private boolean hasMagnet = false;
+    private long lastAccelUiMs = 0L;
+    private long lastLightUiMs = 0L;
+    private long lastMagnetUiMs = 0L;
+    private int pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
+    private long pendingNightModeSinceMs = 0L;
 
     @Nullable
     @Override
@@ -58,7 +70,8 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
         super.onViewCreated(view, savedInstanceState);
         repository = SantapRepository.getInstance();
 
-        TextView tvWeatherTitle = view.findViewById(R.id.tvSensorWeatherTitle);
+        tvWeatherTitle = view.findViewById(R.id.tvSensorWeatherTitle);
+        tvWeatherDetail = view.findViewById(R.id.tvSensorWeatherDetail);
         tvGpsValue = view.findViewById(R.id.tvGpsValue);
         tvAccelValue = view.findViewById(R.id.tvAccelValue);
         tvAccelStatus = view.findViewById(R.id.tvAccelStatus);
@@ -67,9 +80,7 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
         tvMagnetValue = view.findViewById(R.id.tvMagnetValue);
         tvMagnetStatus = view.findViewById(R.id.tvMagnetStatus);
 
-        tvWeatherTitle.setText(repository.getCurrentWeatherSummary() + " • " + repository.getCurrentDayNight());
-        tvGpsValue.setText(String.format(Locale.US, "%.4f, %.4f",
-                repository.getCurrentLat(), repository.getCurrentLon()));
+        refreshHeaderAndGps();
 
         sensorManager = (SensorManager) requireContext().getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager != null) {
@@ -81,6 +92,21 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
         checkSensorAvailability(accelSensor, tvAccelStatus, tvAccelValue);
         checkSensorAvailability(lightSensor, tvLightStatus, tvLightValue);
         checkSensorAvailability(magnetSensor, tvMagnetStatus, tvMagnetValue);
+    }
+
+    private void refreshHeaderAndGps() {
+        if (repository == null) return;
+        if (tvWeatherTitle != null) {
+            tvWeatherTitle.setText(repository.getCurrentWeatherSummary() + " • " + repository.getCurrentDayNight());
+        }
+        if (tvWeatherDetail != null) {
+            tvWeatherDetail.setText("Kelembapan: " + repository.getCurrentHumidity()
+                    + "% • Sumber: " + repository.getCurrentWeatherSource());
+        }
+        if (tvGpsValue != null) {
+            tvGpsValue.setText(String.format(Locale.US, "%.4f, %.4f",
+                    repository.getCurrentLat(), repository.getCurrentLon()));
+        }
     }
 
     private void checkSensorAvailability(Sensor sensor, TextView statusView, TextView valueView) {
@@ -97,6 +123,18 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
     @Override
     public void onResume() {
         super.onResume();
+        refreshHeaderAndGps();
+        if (repository != null) {
+            repository.fetchLiveWeatherAsync(false, () -> {
+                Activity act = getActivity();
+                if (act == null) return;
+                act.runOnUiThread(() -> {
+                    if (isAdded() && getView() != null) {
+                        refreshHeaderAndGps();
+                    }
+                });
+            });
+        }
         if (sensorManager == null) return;
         if (accelSensor != null) sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI);
         if (lightSensor != null) sensorManager.registerListener(this, lightSensor, SensorManager.SENSOR_DELAY_UI);
@@ -106,6 +144,7 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
     @Override
     public void onPause() {
         super.onPause();
+        pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
         if (sensorManager != null) {
             sensorManager.unregisterListener(this);
         }
@@ -113,41 +152,60 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
 
     @Override
     public void onSensorChanged(SensorEvent event) {
+        long now = SystemClock.uptimeMillis();
         int type = event.sensor.getType();
         if (type == Sensor.TYPE_ACCELEROMETER) {
             System.arraycopy(event.values, 0, accelData, 0, 3);
             hasAccel = true;
-            double mag = Math.sqrt(accelData[0] * accelData[0] + accelData[1] * accelData[1] + accelData[2] * accelData[2]);
-            double deltaG = Math.abs(mag - 9.81);
-            String state = deltaG > 12.0 ? "Shake!" : "Diam";
-            tvAccelValue.setText(String.format(Locale.getDefault(), "Δg: %.2f m/s² (%s)", deltaG, state));
+            if (now - lastAccelUiMs >= UI_THROTTLE_MS) {
+                lastAccelUiMs = now;
+                double mag = Math.sqrt(accelData[0] * accelData[0] + accelData[1] * accelData[1] + accelData[2] * accelData[2]);
+                double deltaG = Math.abs(mag - 9.81);
+                String state = deltaG > 12.0 ? "Shake!" : "Diam";
+                tvAccelValue.setText(String.format(Locale.getDefault(), "Δg: %.2f m/s² (%s)", deltaG, state));
+            }
         } else if (type == Sensor.TYPE_LIGHT) {
             float lux = event.values[0];
             if (repository != null) {
                 repository.updateAmbientLux(lux);
             }
             String modeLabel;
+            int targetNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
             if (lux < 10f) {
                 modeLabel = "Gelap (Dark Mode)";
-                if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_YES) {
-                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-                }
+                targetNightMode = AppCompatDelegate.MODE_NIGHT_YES;
             } else if (lux > 80f) {
                 modeLabel = "Terang (Light Mode)";
-                if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_NO) {
-                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-                }
+                targetNightMode = AppCompatDelegate.MODE_NIGHT_NO;
             } else {
                 modeLabel = "Redup (Deadband)";
+                pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
             }
-            tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s", lux, modeLabel));
+
+            if (now - lastLightUiMs >= UI_THROTTLE_MS) {
+                lastLightUiMs = now;
+                tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s", lux, modeLabel));
+            }
+
+            if (targetNightMode != AppCompatDelegate.MODE_NIGHT_UNSPECIFIED
+                    && AppCompatDelegate.getDefaultNightMode() != targetNightMode) {
+                if (pendingNightMode != targetNightMode) {
+                    pendingNightMode = targetNightMode;
+                    pendingNightModeSinceMs = now;
+                } else if (now - pendingNightModeSinceMs >= LUX_THEME_DWELL_MS) {
+                    pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
+                    AppCompatDelegate.setDefaultNightMode(targetNightMode);
+                }
+            }
         } else if (type == Sensor.TYPE_MAGNETIC_FIELD) {
             System.arraycopy(event.values, 0, magnetData, 0, 3);
             hasMagnet = true;
         }
 
-        if (hasAccel && hasMagnet) {
+        if (hasAccel && hasMagnet && (type == Sensor.TYPE_ACCELEROMETER || type == Sensor.TYPE_MAGNETIC_FIELD)
+                && (now - lastMagnetUiMs >= UI_THROTTLE_MS)) {
             if (SensorManager.getRotationMatrix(rotationMatrix, null, accelData, magnetData)) {
+                lastMagnetUiMs = now;
                 SensorManager.getOrientation(rotationMatrix, orientation);
                 float azimuth = ((float) Math.toDegrees(orientation[0]) + 360f) % 360f;
                 tvMagnetValue.setText(String.format(Locale.getDefault(), "Azimuth: %.0f° (%s)", azimuth, getDirectionLabel(azimuth)));

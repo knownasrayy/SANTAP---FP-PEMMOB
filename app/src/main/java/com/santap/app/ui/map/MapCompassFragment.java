@@ -1,6 +1,7 @@
 package com.santap.app.ui.map;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -101,6 +102,7 @@ public class MapCompassFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         repository = SantapRepository.getInstance();
+        repository.ensureAssetsSeedLoaded(requireContext());
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(requireContext());
 
         etMapSearch = view.findViewById(R.id.etMapSearch);
@@ -247,38 +249,48 @@ public class MapCompassFragment extends Fragment {
     }
 
     private void fetchIpLocationFallback() {
+        if (networkExecutor.isShutdown()) return;
         networkExecutor.execute(() -> {
+            HttpURLConnection conn = null;
             try {
-                URL url = new URL("http://ip-api.com/json/?fields=status,lat,lon,city");
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                URL url = new URL("https://ipwho.is/");
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestProperty("User-Agent", "SANTAP-Android-App/1.0");
                 conn.setConnectTimeout(4000);
                 conn.setReadTimeout(4000);
-                BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) sb.append(line);
-                reader.close();
-
-                JSONObject json = new JSONObject(sb.toString());
-                if ("success".equals(json.optString("status"))) {
-                    double lat = json.getDouble("lat");
-                    double lon = json.getDouble("lon");
-                    String city = json.optString("city", "Lokasi Saat Ini");
-                    if (isAdded()) {
-                        requireActivity().runOnUiThread(() -> {
-                            applyNewUserLocation(lat, lon, "Lokasi Jaringan (" + city + ")");
-                            if (!hasLoadedInitialOverpass) {
-                                hasLoadedInitialOverpass = true;
-                                loadNearbyOverpassPois(lat, lon, false);
-                            }
-                        });
+                if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) {
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) sb.append(line);
                     }
-                    return;
+                    JSONObject json = new JSONObject(sb.toString());
+                    if (json.optBoolean("success", false)) {
+                        double lat = json.getDouble("latitude");
+                        double lon = json.getDouble("longitude");
+                        String city = json.optString("city", "Lokasi Saat Ini");
+                        Activity act = getActivity();
+                        if (act != null) {
+                            act.runOnUiThread(() -> {
+                                if (!isAdded() || getContext() == null || mapView == null) return;
+                                applyNewUserLocation(lat, lon, "Lokasi Jaringan (" + city + ")");
+                                if (!hasLoadedInitialOverpass) {
+                                    hasLoadedInitialOverpass = true;
+                                    loadNearbyOverpassPois(lat, lon, false);
+                                }
+                            });
+                        }
+                        return;
+                    }
                 }
             } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
             }
-            if (isAdded()) {
-                requireActivity().runOnUiThread(() -> {
+            Activity act = getActivity();
+            if (act != null) {
+                act.runOnUiThread(() -> {
+                    if (!isAdded() || getContext() == null || mapView == null) return;
                     applyNewUserLocation(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, "Surabaya");
                     if (!hasLoadedInitialOverpass) {
                         hasLoadedInitialOverpass = true;
@@ -290,20 +302,23 @@ public class MapCompassFragment extends Fragment {
     }
 
     private void loadNearbyOverpassPois(double lat, double lon, boolean showToast) {
-        if (showToast && isAdded()) {
-            Toast.makeText(requireContext(), "Memuat masjid & kuliner nyata dari Overpass API...", Toast.LENGTH_SHORT).show();
+        if (networkExecutor.isShutdown()) return;
+        if (showToast && isAdded() && getContext() != null) {
+            Toast.makeText(getContext(), "Memuat kuliner & tempat nyata dari Overpass API...", Toast.LENGTH_SHORT).show();
         }
         networkExecutor.execute(() -> {
             List<Place> fetched = MapApiService.fetchNearbyOverpassPois(lat, lon, 1500, 1000);
             int added = repository.mergeOverpassPlaces(fetched);
-            if (isAdded()) {
-                requireActivity().runOnUiThread(() -> {
+            Activity act = getActivity();
+            if (act != null) {
+                act.runOnUiThread(() -> {
+                    if (!isAdded() || getContext() == null || mapView == null) return;
                     renderMarkers();
                     if (showToast) {
                         String msg = added > 0
                                 ? "Berhasil memuat " + added + " tempat baru dari OpenStreetMap!"
                                 : "Semua tempat sekitar sudah termuat di peta.";
-                        Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(getContext(), msg, Toast.LENGTH_SHORT).show();
                     }
                 });
             }
@@ -311,28 +326,32 @@ public class MapCompassFragment extends Fragment {
     }
 
     private void performSearch() {
+        if (networkExecutor.isShutdown() || !isAdded() || getContext() == null) return;
         String query = etMapSearch.getText() != null ? etMapSearch.getText().toString().trim() : "";
         if (TextUtils.isEmpty(query)) {
-            Toast.makeText(requireContext(), "Ketik nama tempat yang ingin dicari", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "Ketik nama tempat yang ingin dicari", Toast.LENGTH_SHORT).show();
             return;
         }
-        Toast.makeText(requireContext(), "Mencari \"" + query + "\"...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(getContext(), "Mencari \"" + query + "\"...", Toast.LENGTH_SHORT).show();
         networkExecutor.execute(() -> {
             List<MapApiService.SearchResult> results = MapApiService.searchPlacesPhoton(
                     query, repository.getCurrentLat(), repository.getCurrentLon());
-            if (!isAdded()) return;
-            requireActivity().runOnUiThread(() -> {
+            Activity act = getActivity();
+            if (act == null) return;
+            act.runOnUiThread(() -> {
+                if (!isAdded() || getContext() == null || mapView == null || act.isFinishing()) return;
                 if (results.isEmpty()) {
-                    Toast.makeText(requireContext(), "Lokasi tidak ditemukan. Coba kata kunci lain.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "Lokasi tidak ditemukan. Coba kata kunci lain.", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 String[] labels = new String[results.size()];
                 for (int i = 0; i < results.size(); i++) {
                     labels[i] = results.get(i).name + "\n" + results.get(i).subtitle;
                 }
-                new AlertDialog.Builder(requireContext())
+                new AlertDialog.Builder(getContext())
                         .setTitle("Hasil Pencarian: " + query)
                         .setItems(labels, (dialog, which) -> {
+                            if (!isAdded() || mapView == null) return;
                             MapApiService.SearchResult chosen = results.get(which);
                             GeoPoint target = new GeoPoint(chosen.lat, chosen.lon);
                             mapView.getController().setZoom(16.5);
@@ -346,23 +365,25 @@ public class MapCompassFragment extends Fragment {
     }
 
     private void drawOsrmRouteTo(Place destination) {
-        if (destination == null || !isAdded()) return;
+        if (destination == null || !isAdded() || getContext() == null || networkExecutor.isShutdown()) return;
         activeRouteTarget = destination;
-        Toast.makeText(requireContext(), "Menghitung rute jalan ke " + destination.getName() + "...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(getContext(), "Menghitung rute jalan ke " + destination.getName() + "...", Toast.LENGTH_SHORT).show();
 
         networkExecutor.execute(() -> {
             MapApiService.RouteResult route = MapApiService.fetchOsrmRoute(
                     repository.getCurrentLat(), repository.getCurrentLon(),
                     destination.getLatitude(), destination.getLongitude());
-            if (!isAdded()) return;
-            requireActivity().runOnUiThread(() -> {
+            Activity act = getActivity();
+            if (act == null) return;
+            act.runOnUiThread(() -> {
+                if (!isAdded() || getContext() == null || mapView == null) return;
                 if (route == null || route.points.isEmpty()) {
-                    Toast.makeText(requireContext(), "Gagal memuat rute OSRM (cek koneksi internet).", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "Gagal memuat rute OSRM (cek koneksi internet).", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 activeRouteLine = new Polyline();
                 activeRouteLine.setPoints(route.points);
-                activeRouteLine.getOutlinePaint().setColor(ContextCompat.getColor(requireContext(), R.color.santap_primary));
+                activeRouteLine.getOutlinePaint().setColor(ContextCompat.getColor(getContext(), R.color.santap_primary));
                 activeRouteLine.getOutlinePaint().setStrokeWidth(11f);
 
                 String distText = route.distanceMeters < 1000
@@ -384,31 +405,34 @@ public class MapCompassFragment extends Fragment {
     private void clearActiveRoute() {
         activeRouteLine = null;
         activeRouteTarget = null;
-        cardRouteInfo.setVisibility(View.GONE);
+        if (cardRouteInfo != null) {
+            cardRouteInfo.setVisibility(View.GONE);
+        }
         renderMarkers();
     }
 
     private void applyNewUserLocation(double lat, double lon, String sourceLabel) {
-        if (!isAdded() || mapView == null) return;
+        if (!isAdded() || getContext() == null || mapView == null) return;
         repository.updateLocation(lat, lon);
+        repository.fetchLiveWeatherAsync(false, null);
         GeoPoint point = new GeoPoint(lat, lon);
         mapView.getController().setZoom(16.0);
         mapView.getController().animateTo(point);
         renderMarkers();
-        Toast.makeText(requireContext(),
+        Toast.makeText(getContext(),
                 String.format(Locale.US, "%s: %.4f, %.4f", sourceLabel, lat, lon),
                 Toast.LENGTH_SHORT).show();
     }
 
     private void renderMarkers() {
-        if (mapView == null || !isAdded()) return;
+        if (mapView == null || !isAdded() || getContext() == null) return;
         mapView.getOverlays().clear();
 
         MapEventsOverlay tapOverlay = new MapEventsOverlay(new MapEventsReceiver() {
             @Override
             public boolean singleTapConfirmedHelper(GeoPoint p) {
-                showAddPinDialog(p, "", "");
-                return true;
+                // Jangan ganggu aksi geser/ketuk peta; tekan lama untuk menandai pin (BUG-SANTAP-011)
+                return false;
             }
 
             @Override
@@ -427,10 +451,10 @@ public class MapCompassFragment extends Fragment {
         userMarker.setPosition(new GeoPoint(repository.getCurrentLat(), repository.getCurrentLon()));
         userMarker.setTitle("Posisi Saya");
         userMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-        userMarker.setIcon(createColoredPin(ContextCompat.getColor(requireContext(), R.color.santap_primary)));
+        userMarker.setIcon(createColoredPin(ContextCompat.getColor(getContext(), R.color.santap_primary)));
         mapView.getOverlays().add(userMarker);
 
-        for (Place place : repository.getPlaces()) {
+        for (Place place : repository.getPlacesSnapshot()) {
             boolean isUserPinned = place.getId() >= 100 && place.getId() < 1000;
             boolean isRouteTarget = activeRouteTarget != null && activeRouteTarget.getId() == place.getId();
             if (!isUserPinned && !isRouteTarget && place.getDistanceMeters() > maxRadiusMeters) continue;
@@ -547,5 +571,20 @@ public class MapCompassFragment extends Fragment {
     public void onPause() {
         super.onPause();
         if (mapView != null) mapView.onPause();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (mapView != null) {
+            mapView.onDetach();
+            mapView = null;
+        }
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        networkExecutor.shutdownNow();
+        super.onDestroy();
     }
 }

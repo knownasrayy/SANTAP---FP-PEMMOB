@@ -12,18 +12,33 @@ import com.santap.app.data.SessionManager;
 import com.santap.app.ui.main.MainActivity;
 
 public class SplashActivity extends AppCompatActivity {
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Runnable navigateRunnable;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
         SessionManager sessionManager = new SessionManager(this);
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+        navigateRunnable = () -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
             Intent intent = sessionManager.isLoggedIn()
                     ? new Intent(SplashActivity.this, MainActivity.class)
                     : new Intent(SplashActivity.this, LoginActivity.class);
             startActivity(intent);
             finish();
-        }, 900);
+        };
+        handler.postDelayed(navigateRunnable, 900);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (navigateRunnable != null) {
+            handler.removeCallbacks(navigateRunnable);
+        }
+        super.onDestroy();
     }
 }

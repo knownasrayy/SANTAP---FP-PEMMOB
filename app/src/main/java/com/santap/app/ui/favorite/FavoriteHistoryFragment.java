@@ -45,6 +45,7 @@ public class FavoriteHistoryFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         repository = SantapRepository.getInstance();
+        repository.ensureAssetsSeedLoaded(requireContext());
 
         TabLayout tabLayout = view.findViewById(R.id.tabLayout);
         rvFavHistory = view.findViewById(R.id.rvFavHistory);
@@ -87,7 +88,7 @@ public class FavoriteHistoryFragment extends Fragment {
                 rvFavHistory.setAdapter(new FavoritePlaceAdapter(favs, new FavoritePlaceAdapter.OnFavoriteActionListener() {
                     @Override
                     public void onRemoveFavorite(Place place) {
-                        place.setFavorite(false);
+                        repository.setPlaceFavorite(place, false);
                         refreshList();
                     }
 
@@ -139,13 +140,14 @@ public class FavoriteHistoryFragment extends Fragment {
 
         btnCancel.setOnClickListener(v -> dialog.dismiss());
         btnSave.setOnClickListener(v -> {
-            place.getVibeTags().clear();
+            List<String> updatedTags = new java.util.ArrayList<>();
             for (int i = 0; i < cgTags.getChildCount(); i++) {
                 Chip chip = (Chip) cgTags.getChildAt(i);
                 if (chip.isChecked()) {
-                    place.getVibeTags().add(chip.getText().toString());
+                    updatedTags.add(chip.getText().toString());
                 }
             }
+            repository.updatePlaceVibeTags(place, updatedTags);
             refreshList();
             dialog.dismiss();
         });

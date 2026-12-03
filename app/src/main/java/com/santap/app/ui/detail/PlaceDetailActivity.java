@@ -9,6 +9,7 @@ import android.hardware.SensorManager;
 import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -43,6 +44,9 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
     private Sensor magnetometer;
     private boolean hasCompassHardware = false;
 
+    private static final float COMPASS_LPF_ALPHA = 0.15f;
+    private static final long COMPASS_TEXT_THROTTLE_MS = 80L;
+
     // Zero allocation arrays for 5 Prinsip Emas Sensor
     private final float[] accelReading = new float[3];
     private final float[] magnetReading = new float[3];
@@ -51,6 +55,9 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
     private boolean hasAccel = false;
     private boolean hasMagnet = false;
     private float targetBearing = 0f;
+    private float smoothedAzimuth = 0f;
+    private boolean hasSmoothedAzimuth = false;
+    private long lastCompassTextMs = 0L;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,8 +65,14 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
         setContentView(R.layout.activity_place_detail);
 
         repository = SantapRepository.getInstance();
-        int placeId = getIntent().getIntExtra(EXTRA_PLACE_ID, 1);
+        repository.ensureAssetsSeedLoaded(this);
+        int placeId = getIntent().getIntExtra(EXTRA_PLACE_ID, -1);
         place = repository.getPlaceById(placeId);
+        if (place == null) {
+            Toast.makeText(this, "Data tempat makan tidak ditemukan", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         ImageButton btnBack = findViewById(R.id.btnBackDetail);
         Chip chipCategory = findViewById(R.id.chipCategory);
@@ -103,7 +116,7 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
 
             updateFavoriteButtonText();
             btnToggleFavorite.setOnClickListener(v -> {
-                place.setFavorite(!place.isFavorite());
+                repository.setPlaceFavorite(place, !place.isFavorite());
                 updateFavoriteButtonText();
                 Toast.makeText(this, place.isFavorite()
                         ? "Disimpan ke Favorit" : "Dihapus dari Favorit", Toast.LENGTH_SHORT).show();
@@ -182,11 +195,22 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
             boolean ok = SensorManager.getRotationMatrix(rotationMatrix, null, accelReading, magnetReading);
             if (ok) {
                 SensorManager.getOrientation(rotationMatrix, orientationAngles);
-                float azimuthDeg = ((float) Math.toDegrees(orientationAngles[0]) + 360f) % 360f;
-                float needleRotation = (targetBearing - azimuthDeg + 360f) % 360f;
+                float rawAzimuthDeg = ((float) Math.toDegrees(orientationAngles[0]) + 360f) % 360f;
+                if (!hasSmoothedAzimuth) {
+                    smoothedAzimuth = rawAzimuthDeg;
+                    hasSmoothedAzimuth = true;
+                } else {
+                    float diff = ((rawAzimuthDeg - smoothedAzimuth + 540f) % 360f) - 180f;
+                    smoothedAzimuth = (smoothedAzimuth + COMPASS_LPF_ALPHA * diff + 360f) % 360f;
+                }
+                float needleRotation = (targetBearing - smoothedAzimuth + 360f) % 360f;
                 ivCompassNeedle.setRotation(needleRotation);
-                tvCompassAngle.setText(String.format(Locale.getDefault(),
-                        "Azimuth: %.0f° • Bearing: %.0f°", azimuthDeg, targetBearing));
+                long now = SystemClock.uptimeMillis();
+                if (now - lastCompassTextMs >= COMPASS_TEXT_THROTTLE_MS) {
+                    lastCompassTextMs = now;
+                    tvCompassAngle.setText(String.format(Locale.getDefault(),
+                            "Azimuth: %.0f° • Bearing: %.0f°", smoothedAzimuth, targetBearing));
+                }
             }
         }
     }

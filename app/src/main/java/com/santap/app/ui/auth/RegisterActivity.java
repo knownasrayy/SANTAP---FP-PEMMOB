@@ -3,6 +3,7 @@ package com.santap.app.ui.auth;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Patterns;
 import android.widget.ImageButton;
 import android.widget.Toast;
 
@@ -51,6 +52,14 @@ public class RegisterActivity extends AppCompatActivity {
 
         if (TextUtils.isEmpty(name) || TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
             Toast.makeText(this, "Nama, email, dan password wajib diisi", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            Toast.makeText(this, "Format email tidak valid", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (password.length() < 4) {
+            Toast.makeText(this, "Password minimal 4 karakter", Toast.LENGTH_SHORT).show();
             return;
         }
 

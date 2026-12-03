@@ -1,5 +1,6 @@
 package com.santap.app.ui.mood;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.hardware.Sensor;
@@ -65,6 +66,7 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
     private SensorManager sensorManager;
     private Sensor accelerometer;
     private long lastShakeTimeMs = 0L;
+    private AlertDialog activeShakeDialog;
 
     @Nullable
     @Override
@@ -104,7 +106,7 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
         highlightMoodCard(btnLelah);
 
         rvRecommendations.setLayoutManager(new LinearLayoutManager(requireContext()));
-        adapter = new PlaceRecommendationAdapter(repository.getPlaces(), this::openPlaceDetail);
+        adapter = new PlaceRecommendationAdapter(repository.getCulinaryPlacesSnapshot(), this::openPlaceDetail);
         rvRecommendations.setAdapter(adapter);
 
         btnSendPrompt.setOnClickListener(v -> runPromptMoodAnalysis());
@@ -175,15 +177,22 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
 
         String initialPrefCsv = getInitialFoodPrefCsv();
         repository.analyzeMoodAsync(mood, prompt, initialPrefCsv, allowOnlineLlm, result -> {
-            if (!isAdded()) return;
-            requireActivity().runOnUiThread(() -> {
+            Activity activity = getActivity();
+            if (activity == null) {
                 isAnalyzing = false;
+                return;
+            }
+            activity.runOnUiThread(() -> {
+                isAnalyzing = false;
+                if (!isAdded() || getContext() == null || getView() == null) {
+                    return;
+                }
                 if (btnSendPrompt != null) {
                     btnSendPrompt.setEnabled(true);
                 }
                 updateHeaderContext();
                 if (adapter != null) {
-                    adapter.notifyDataSetChanged();
+                    adapter.submitPlaces(repository.getCulinaryPlacesSnapshot());
                 }
 
                 if (result != null && result.scoredPlaces != null && !result.scoredPlaces.isEmpty()) {
@@ -208,7 +217,7 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
                             top.place.getName(),
                             Math.round(top.totalScore)
                     );
-                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), msg, Toast.LENGTH_SHORT).show();
                 }
             });
         });
@@ -216,15 +225,22 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
 
     private void triggerShakeAction() {
         repository.triggerShakeRecommendationAsync(result -> {
-            if (!isAdded() || result == null || result.scoredPlaces == null || result.scoredPlaces.isEmpty()) {
+            Activity activity = getActivity();
+            if (activity == null || result == null || result.scoredPlaces == null || result.scoredPlaces.isEmpty()) {
                 return;
             }
-            requireActivity().runOnUiThread(() -> {
+            activity.runOnUiThread(() -> {
+                if (!isAdded() || getContext() == null || getView() == null || activity.isFinishing()) {
+                    return;
+                }
                 if (adapter != null) {
-                    adapter.notifyDataSetChanged();
+                    adapter.submitPlaces(repository.getCulinaryPlacesSnapshot());
+                }
+                if (activeShakeDialog != null && activeShakeDialog.isShowing()) {
+                    activeShakeDialog.dismiss();
                 }
                 Place top = result.scoredPlaces.get(0).place;
-                new AlertDialog.Builder(requireContext())
+                activeShakeDialog = new AlertDialog.Builder(getContext())
                         .setTitle("Shake-to-SANTAP! Pilihan #1")
                         .setMessage(top.getName() + " (" + top.getAiScore() + "%)\n\n"
                                 + top.getAiReason() + "\nJarak: " + top.getFormattedDistance())
@@ -233,9 +249,11 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
                         .setNeutralButton("Reset Urutan", (d, w) -> {
                             repository.resetAiOrderAndFilters();
                             if (adapter != null) {
-                                adapter.notifyDataSetChanged();
+                                adapter.submitPlaces(repository.getCulinaryPlacesSnapshot());
                             }
-                            Toast.makeText(requireContext(), "Urutan rekomendasi dikembalikan ke skor terbaik.", Toast.LENGTH_SHORT).show();
+                            if (getContext() != null) {
+                                Toast.makeText(getContext(), "Urutan rekomendasi dikembalikan ke skor terbaik.", Toast.LENGTH_SHORT).show();
+                            }
                         })
                         .show();
             });
@@ -282,7 +300,18 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
         if (repository != null && adapter != null) {
             updateHeaderContext();
             repository.recalculateDistancesKeepingOrder();
-            adapter.notifyDataSetChanged();
+            adapter.submitPlaces(repository.getCulinaryPlacesSnapshot());
+            if (isNetworkAvailable()) {
+                repository.fetchLiveWeatherAsync(false, () -> {
+                    Activity activity = getActivity();
+                    if (activity == null) return;
+                    activity.runOnUiThread(() -> {
+                        if (isAdded() && getView() != null) {
+                            updateHeaderContext();
+                        }
+                    });
+                });
+            }
         }
         if (sensorManager != null && accelerometer != null) {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
@@ -295,6 +324,15 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
         if (sensorManager != null) {
             sensorManager.unregisterListener(this);
         }
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (activeShakeDialog != null && activeShakeDialog.isShowing()) {
+            activeShakeDialog.dismiss();
+        }
+        activeShakeDialog = null;
+        super.onDestroyView();
     }
 
     @Override

@@ -34,6 +34,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Local Single Source of Truth (SSOT) Repository for UI/UX, Seed Culinary POIs (36 Surabaya/ITS POIs),
@@ -62,18 +65,25 @@ public class SantapRepository {
     private int nextPlaceId = 100;
     private boolean assetsSeedLoaded = false;
     private boolean localMlModelLoaded = false;
+    private boolean persistenceRestored = false;
+    private SantapLocalPersistence localPersistence;
     private Place pendingRoutePlace = null;
+    private final ExecutorService weatherExecutor = Executors.newSingleThreadExecutor();
+    private volatile long lastWeatherFetchMs = 0L;
+    private static final long WEATHER_CACHE_TTL_MS = 10 * 60 * 1000L;
 
     // Live context state (diperbarui dari MapCompassFragment / SensorDashboardFragment / Open-Meteo)
     private double currentLat = DEFAULT_LAT;
     private double currentLon = DEFAULT_LON;
     private float currentTempC = 26.0f;
+    private int currentHumidity = 82;
     private int currentWeatherCode = 61;
     private boolean currentIsRaining = true;
     private float currentAmbientLux = 30.0f;
     private boolean currentIsDay = false;
     private String currentWeatherSummary = "26°C • Hujan Ringan";
     private String currentDayNight = "Malam";
+    private String currentWeatherSource = "Fallback Lokal";
 
     private SantapRepository() {
         LlmApiService llmService = new LlmApiService(
@@ -104,8 +114,12 @@ public class SantapRepository {
         if (context == null) {
             return 0;
         }
+        if (localPersistence == null) {
+            localPersistence = new SantapLocalPersistence(context);
+        }
         ensureLocalMlModelLoaded(context);
         if (assetsSeedLoaded) {
+            restorePersistedStateIfNeeded();
             return 0;
         }
         int added = 0;
@@ -163,13 +177,107 @@ public class SantapRepository {
                 }
                 added = parsedSeeds.size();
                 assetsSeedLoaded = true;
+                restorePersistedStateIfNeeded();
                 // Langsung beri skor awal sesuai konteks saat ini agar tampilan awal rapi
                 scoreSynchronouslyOffline("lelah", "", "");
             }
         } catch (Exception ignored) {
+            restorePersistedStateIfNeeded();
             // Tetap aman menggunakan 8 fallback seed jika asset gagal dibaca
         }
         return added;
+    }
+
+    private synchronized void restorePersistedStateIfNeeded() {
+        if (persistenceRestored || localPersistence == null) {
+            return;
+        }
+        persistenceRestored = true;
+
+        // 1. Pulihkan pin peta kustom pengguna
+        List<Place> savedCustom = localPersistence.loadCustomPlaces();
+        for (Place custom : savedCustom) {
+            if (!containsPlaceName(places, custom.getName())) {
+                custom.setDistanceMeters(haversineMeters(currentLat, currentLon, custom.getLatitude(), custom.getLongitude()));
+                places.add(0, custom);
+                if (custom.getId() >= nextPlaceId) {
+                    nextPlaceId = custom.getId() + 1;
+                }
+            }
+        }
+
+        // 2. Pulihkan favorit & tag suasana pengguna
+        Set<Integer> favIds = localPersistence.loadFavoriteIds();
+        Map<Integer, List<String>> savedTags = localPersistence.loadVibeTagsMap();
+        for (Place p : places) {
+            if (favIds.contains(p.getId())) {
+                p.setFavorite(true);
+            }
+            List<String> customTags = savedTags.get(p.getId());
+            if (customTags != null) {
+                p.getVibeTags().clear();
+                p.getVibeTags().addAll(customTags);
+                p.userVibeTags = joinTagsCsv(customTags);
+            }
+        }
+
+        // 3. Pulihkan riwayat AI
+        if (localPersistence.hasPersistedHistory()) {
+            List<AiHistoryItem> persistedHistory = localPersistence.loadAiHistory();
+            aiHistory.clear();
+            aiHistory.addAll(persistedHistory);
+        }
+    }
+
+    private static String joinTagsCsv(List<String> tags) {
+        if (tags == null || tags.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String tag : tags) {
+            if (tag == null || tag.trim().isEmpty()) continue;
+            if (sb.length() > 0) sb.append(",");
+            sb.append(tag.trim());
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Memperbarui cuaca real-time dari Open-Meteo API di background thread dengan cache 10 menit (BUG-SANTAP-003).
+     */
+    public void fetchLiveWeatherAsync(boolean forceRefresh, Runnable onUpdated) {
+        long now = System.currentTimeMillis();
+        if (!forceRefresh && (now - lastWeatherFetchMs) < WEATHER_CACHE_TTL_MS && lastWeatherFetchMs > 0) {
+            if (onUpdated != null) onUpdated.run();
+            return;
+        }
+        final double lat = this.currentLat;
+        final double lon = this.currentLon;
+        weatherExecutor.execute(() -> {
+            MapApiService.WeatherResult weather = MapApiService.fetchOpenMeteoWeather(lat, lon);
+            if (weather != null) {
+                synchronized (SantapRepository.this) {
+                    this.currentTempC = weather.temperatureC;
+                    this.currentHumidity = weather.relativeHumidity;
+                    this.currentWeatherCode = weather.weatherCode;
+                    this.currentIsRaining = weather.isRaining;
+                    this.currentIsDay = weather.isDay;
+                    this.currentDayNight = weather.isDay ? "Siang" : "Malam";
+                    this.currentWeatherSummary = weather.summary;
+                    this.currentWeatherSource = "Open-Meteo API";
+                    this.lastWeatherFetchMs = System.currentTimeMillis();
+                }
+                if (onUpdated != null) {
+                    onUpdated.run();
+                }
+            }
+        });
+    }
+
+    public int getCurrentHumidity() {
+        return currentHumidity;
+    }
+
+    public String getCurrentWeatherSource() {
+        return currentWeatherSource;
     }
 
     public synchronized boolean ensureLocalMlModelLoaded(Context context) {
@@ -274,7 +382,7 @@ public class SantapRepository {
             AiAnalysisCallback callback
     ) {
         MoodAnalysisInput input = buildContextInput(selectedMood, promptText, initialFoodPref);
-        List<Place> snapshot = new ArrayList<>(places);
+        List<Place> snapshot = getCulinaryPlacesSnapshot();
 
         aiEngine.analyzeAndRankAsync(DEFAULT_LOCAL_USER_ID, input, snapshot, isOnline, result -> {
             applyScoredResultsToRepository(result.scoredPlaces);
@@ -421,6 +529,55 @@ public class SantapRepository {
         return places;
     }
 
+    /**
+     * Snapshot thread-safe untuk Adapter/UI agar terbebas dari mutasi lintas-thread (BUG-SANTAP-005).
+     */
+    public synchronized List<Place> getPlacesSnapshot() {
+        return new ArrayList<>(places);
+    }
+
+    /**
+     * Snapshot khusus tempat kuliner (mengecualikan POI non-kuliner seperti Masjid/Ibadah dari Overpass, BUG-SANTAP-011).
+     */
+    public synchronized List<Place> getCulinaryPlacesSnapshot() {
+        List<Place> culinary = new ArrayList<>(places.size());
+        for (Place p : places) {
+            if (p != null && !isNonCulinaryPlace(p)) {
+                culinary.add(p);
+            }
+        }
+        return culinary;
+    }
+
+    public static boolean isNonCulinaryPlace(Place place) {
+        if (place == null || place.getCategory() == null) return false;
+        String cat = place.getCategory().toLowerCase(Locale.ROOT);
+        return cat.contains("masjid") || cat.contains("ibadah") || cat.contains("place_of_worship");
+    }
+
+    public synchronized void setPlaceFavorite(Place place, boolean favorite) {
+        if (place == null) return;
+        place.setFavorite(favorite);
+        if (localPersistence != null) {
+            localPersistence.saveFavorites(places);
+            if (place.getId() >= 100 && place.getId() < 1000) {
+                localPersistence.saveCustomPlaces(places);
+            }
+        }
+    }
+
+    public synchronized void updatePlaceVibeTags(Place place, List<String> newTags) {
+        if (place == null) return;
+        place.getVibeTags().clear();
+        if (newTags != null) {
+            place.getVibeTags().addAll(newTags);
+        }
+        place.userVibeTags = joinTagsCsv(place.getVibeTags());
+        if (localPersistence != null) {
+            localPersistence.saveVibeTags(places);
+        }
+    }
+
     public synchronized Place addCustomPlace(String name, String category, double lat, double lon,
                                              String address, boolean favorite) {
         String safeAddress = (address == null || address.trim().isEmpty())
@@ -445,17 +602,23 @@ public class SantapRepository {
         custom.setFavorite(favorite);
         custom.setDistanceMeters(haversineMeters(currentLat, currentLon, lat, lon));
         places.add(0, custom);
+        if (localPersistence != null) {
+            localPersistence.saveCustomPlaces(places);
+            if (favorite) {
+                localPersistence.saveFavorites(places);
+            }
+        }
         return custom;
     }
 
-    public Place getPlaceById(int id) {
+    public synchronized Place getPlaceById(int id) {
         for (Place p : places) {
             if (p.getId() == id) return p;
         }
-        return places.isEmpty() ? null : places.get(0);
+        return null;
     }
 
-    public List<Place> getFavoritePlaces() {
+    public synchronized List<Place> getFavoritePlaces() {
         List<Place> favs = new ArrayList<>();
         for (Place p : places) {
             if (p.isFavorite()) favs.add(p);
@@ -463,12 +626,18 @@ public class SantapRepository {
         return favs;
     }
 
-    public List<AiHistoryItem> getAiHistory() {
-        return aiHistory;
+    public synchronized List<AiHistoryItem> getAiHistory() {
+        return new ArrayList<>(aiHistory);
     }
 
     public synchronized void addAiHistory(AiHistoryItem item) {
         aiHistory.add(0, item);
+        if (aiHistory.size() > 50) {
+            aiHistory.subList(50, aiHistory.size()).clear();
+        }
+        if (localPersistence != null) {
+            localPersistence.saveAiHistory(aiHistory);
+        }
     }
 
     public List<MoodSessionLog> getMoodSessionLogs() {
@@ -553,7 +722,7 @@ public class SantapRepository {
     private void scoreSynchronouslyOffline(String mood, String promptText, String initialFoodPref) {
         MoodAnalysisInput input = buildContextInput(mood, promptText, initialFoodPref);
         ParsedMoodIntent intent = offlineLexicon.analyze(input);
-        List<ScoredPlace> scored = contextScorer.scoreAll(places, input, intent);
+        List<ScoredPlace> scored = contextScorer.scoreAll(getCulinaryPlacesSnapshot(), input, intent);
         aiEngine.seedBaseline(input, intent, scored);
         applyScoredResultsToRepository(scored);
     }

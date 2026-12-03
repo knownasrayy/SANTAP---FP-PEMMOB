@@ -25,7 +25,8 @@ public class LlmApiService {
 
     public static final int DEFAULT_TIMEOUT_MS = 2500;
     public static final String DEFAULT_MODEL = "gemini-flash-lite-latest";
-    public static final String FALLBACK_MODEL = "gemini-3.5-flash-lite";
+    public static final String FALLBACK_MODEL = "gemini-2.0-flash-lite";
+    private static final int FALLBACK_TIMEOUT_MS = 1200;
 
     private static final String VERTEX_EXPRESS_BASE =
             "https://aiplatform.googleapis.com/v1/publishers/google/models/";
@@ -76,23 +77,27 @@ public class LlmApiService {
             if (msg != null && (msg.contains("HTTP 503") || msg.contains("HTTP 404") || msg.contains("HTTP 429"))
                     && !FALLBACK_MODEL.equals(model)) {
                 String fallbackModelUrl = GEMINI_STUDIO_BASE + FALLBACK_MODEL + ":generateContent?key=" + apiKey;
-                return executePost(fallbackModelUrl, requestBody);
+                return executePost(fallbackModelUrl, requestBody, Math.min(timeoutMs, FALLBACK_TIMEOUT_MS));
             }
             if (apiKey.startsWith("AQ.") && msg != null
                     && (msg.contains("HTTP 401") || msg.contains("HTTP 403"))) {
                 String secondaryEndpoint = VERTEX_EXPRESS_BASE + model + ":generateContent?key=" + apiKey;
-                return executePost(secondaryEndpoint, requestBody);
+                return executePost(secondaryEndpoint, requestBody, timeoutMs);
             }
             throw primaryError;
         }
     }
 
     private LlmRequestResponse.MoodLlmResult executePost(String endpoint, String requestBody) throws IOException {
+        return executePost(endpoint, requestBody, timeoutMs);
+    }
+
+    private LlmRequestResponse.MoodLlmResult executePost(String endpoint, String requestBody, int requestTimeoutMs) throws IOException {
         HttpURLConnection conn = (HttpURLConnection) new URL(endpoint).openConnection();
         try {
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(timeoutMs);
-            conn.setReadTimeout(timeoutMs);
+            conn.setConnectTimeout(requestTimeoutMs);
+            conn.setReadTimeout(requestTimeoutMs);
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
 
