@@ -3,7 +3,6 @@ package com.santap.app.ui.map;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -44,7 +43,7 @@ import com.santap.app.ui.detail.PlaceDetailActivity;
 
 import org.json.JSONObject;
 import org.osmdroid.events.MapEventsReceiver;
-import org.osmdroid.tileprovider.tilesource.XYTileSource;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.MapEventsOverlay;
@@ -111,7 +110,7 @@ public class MapCompassFragment extends Fragment {
         ImageButton btnCloseRoute = view.findViewById(R.id.btnCloseRoute);
 
         mapView = view.findViewById(R.id.mapView);
-        setupCartoDbTileSource();
+        setupMapTileSource();
         mapView.setMultiTouchControls(true);
         mapView.getController().setZoom(15.5);
         mapView.getController().setCenter(new GeoPoint(repository.getCurrentLat(), repository.getCurrentLon()));
@@ -165,30 +164,10 @@ public class MapCompassFragment extends Fragment {
     }
 
     /**
-     * Uses CartoDB Voyager (Light Mode) / Dark Matter (Dark Mode) for a clean, modern map UI.
+     * Uses standard OpenStreetMap Mapnik tiles (free, no API key required).
      */
-    private void setupCartoDbTileSource() {
-        int nightModeFlags = requireContext().getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK;
-        boolean isNight = nightModeFlags == Configuration.UI_MODE_NIGHT_YES;
-
-        XYTileSource tileSource = isNight
-                ? new XYTileSource("CartoDarkMatter", 0, 19, 256, ".png",
-                new String[]{
-                        "https://a.basemaps.cartocdn.com/dark_all/",
-                        "https://b.basemaps.cartocdn.com/dark_all/",
-                        "https://c.basemaps.cartocdn.com/dark_all/",
-                        "https://d.basemaps.cartocdn.com/dark_all/"
-                }, "© OpenStreetMap contributors © CARTO")
-                : new XYTileSource("CartoVoyager", 0, 19, 256, ".png",
-                new String[]{
-                        "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                        "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                        "https://c.basemaps.cartocdn.com/rastertiles/voyager/",
-                        "https://d.basemaps.cartocdn.com/rastertiles/voyager/"
-                }, "© OpenStreetMap contributors © CARTO");
-
-        mapView.setTileSource(tileSource);
+    private void setupMapTileSource() {
+        mapView.setTileSource(TileSourceFactory.MAPNIK);
     }
 
     private void recenterToMyLocation() {
@@ -210,7 +189,8 @@ public class MapCompassFragment extends Fragment {
                 .addOnSuccessListener(location -> {
                     if (!isAdded()) return;
                     if (location != null && !isEmulatorUsDefault(location.getLatitude(), location.getLongitude())) {
-                        applyNewUserLocation(location.getLatitude(), location.getLongitude(), "Fused GPS");
+                        float acc = location.hasAccuracy() ? location.getAccuracy() : -1f;
+                        applyNewUserLocation(location.getLatitude(), location.getLongitude(), acc, "Fused GPS");
                         if (!hasLoadedInitialOverpass) {
                             hasLoadedInitialOverpass = true;
                             loadNearbyOverpassPois(location.getLatitude(), location.getLongitude(), false);
@@ -231,7 +211,8 @@ public class MapCompassFragment extends Fragment {
         fusedLocationClient.getLastLocation().addOnSuccessListener(location -> {
             if (!isAdded()) return;
             if (location != null && !isEmulatorUsDefault(location.getLatitude(), location.getLongitude())) {
-                applyNewUserLocation(location.getLatitude(), location.getLongitude(), "Fused GPS");
+                float acc = location.hasAccuracy() ? location.getAccuracy() : -1f;
+                applyNewUserLocation(location.getLatitude(), location.getLongitude(), acc, "Fused GPS");
                 if (!hasLoadedInitialOverpass) {
                     hasLoadedInitialOverpass = true;
                     loadNearbyOverpassPois(location.getLatitude(), location.getLongitude(), false);
@@ -389,8 +370,13 @@ public class MapCompassFragment extends Fragment {
     }
 
     private void applyNewUserLocation(double lat, double lon, String sourceLabel) {
+        applyNewUserLocation(lat, lon, -1f, sourceLabel);
+    }
+
+    private void applyNewUserLocation(double lat, double lon, float accuracyMeters, String sourceLabel) {
         if (!isAdded() || mapView == null) return;
-        repository.updateLocation(lat, lon);
+        repository.updateLocation(lat, lon, accuracyMeters, sourceLabel);
+        repository.refreshWeatherAsync(requireContext(), true);
         GeoPoint point = new GeoPoint(lat, lon);
         mapView.getController().setZoom(16.0);
         mapView.getController().animateTo(point);

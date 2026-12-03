@@ -1,6 +1,11 @@
 package com.santap.app.data;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.appcompat.app.AppCompatDelegate;
 
 import com.santap.app.BuildConfig;
 import com.santap.app.ai.ContextFusionScorer;
@@ -16,6 +21,7 @@ import com.santap.app.data.model.MoodSessionLog;
 import com.santap.app.data.model.Place;
 import com.santap.app.data.model.RecommendationLog;
 import com.santap.app.data.remote.LlmApiService;
+import com.santap.app.data.remote.WeatherApiService;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -26,6 +32,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -33,6 +40,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Local Single Source of Truth (SSOT) Repository for UI/UX, Seed Culinary POIs (36 Surabaya/ITS POIs),
@@ -42,10 +54,18 @@ public class SantapRepository {
     public static final double DEFAULT_LAT = -7.2820; // Kawasan Kampus ITS Sukolilo, Surabaya
     public static final double DEFAULT_LON = 112.7944;
     private static final String ASSETS_SEED_FILE = "seed_places_surabaya.json";
+    private static final String WEATHER_CACHE_PREFS = "santap_weather_cache";
+    private static final String THEME_PREFS = "santap_theme_prefs";
+    private static final String KEY_NIGHT_MODE = "night_mode";
+    private static final long WEATHER_REFRESH_INTERVAL_MS = 2 * 60 * 1000L;
     private static final int DEFAULT_LOCAL_USER_ID = 1;
 
     public interface AiAnalysisCallback {
         void onComplete(SantapAiEngine.AnalysisResult result);
+    }
+
+    public interface WeatherContextListener {
+        void onWeatherContextUpdated();
     }
 
     private static SantapRepository instance;
@@ -55,21 +75,32 @@ public class SantapRepository {
     private final OfflineMoodLexicon offlineLexicon = new OfflineMoodLexicon();
     private final ContextFusionScorer contextScorer = new ContextFusionScorer();
     private final SantapAiEngine aiEngine;
+    private final WeatherApiService weatherApiService = new WeatherApiService();
+    private final ExecutorService weatherExecutor = Executors.newSingleThreadExecutor();
+    private final AtomicBoolean weatherFetchInFlight = new AtomicBoolean(false);
+    private final Set<WeatherContextListener> weatherListeners = new CopyOnWriteArraySet<>();
 
     private int nextPlaceId = 100;
     private boolean assetsSeedLoaded = false;
+    private boolean weatherCacheLoaded = false;
     private Place pendingRoutePlace = null;
 
     // Live context state (diperbarui dari MapCompassFragment / SensorDashboardFragment / Open-Meteo)
     private double currentLat = DEFAULT_LAT;
     private double currentLon = DEFAULT_LON;
+    private float currentLocationAccuracyMeters = -1f;
+    private String currentLocationSource = "Default Surabaya";
+    private boolean currentGpsProviderEnabled = true;
     private float currentTempC = 26.0f;
+    private int currentHumidityPercent = 82;
     private int currentWeatherCode = 61;
     private boolean currentIsRaining = true;
     private float currentAmbientLux = 30.0f;
-    private boolean currentIsDay = false;
+    private boolean currentIsDay = isDayByLocalClock();
     private String currentWeatherSummary = "26°C • Hujan Ringan";
-    private String currentDayNight = "Malam";
+    private String currentDayNight = currentIsDay ? "Siang" : "Malam";
+    private String currentWeatherSource = WeatherApiService.SOURCE_OFFLINE_DEFAULT;
+    private long lastWeatherFetchMs = 0L;
 
     private SantapRepository() {
         LlmApiService llmService = new LlmApiService(
@@ -439,9 +470,163 @@ public class SantapRepository {
     }
 
     public void updateLocation(double lat, double lon) {
+        updateLocation(lat, lon, -1f, "Lokasi Diperbarui");
+    }
+
+    public void updateLocation(double lat, double lon, float accuracyMeters, String sourceLabel) {
         this.currentLat = lat;
         this.currentLon = lon;
+        this.currentLocationAccuracyMeters = accuracyMeters;
+        if (sourceLabel != null && !sourceLabel.trim().isEmpty()) {
+            this.currentLocationSource = sourceLabel.trim();
+        }
+        this.currentGpsProviderEnabled = true;
         recalculateDistancesKeepingOrder();
+        notifyWeatherListeners();
+    }
+
+    public void updateGpsAvailability(boolean providerEnabled, String sourceLabel) {
+        this.currentGpsProviderEnabled = providerEnabled;
+        if (sourceLabel != null && !sourceLabel.trim().isEmpty()) {
+            this.currentLocationSource = sourceLabel.trim();
+        }
+        notifyWeatherListeners();
+    }
+
+    public float getCurrentLocationAccuracyMeters() { return currentLocationAccuracyMeters; }
+    public String getCurrentLocationSource() { return currentLocationSource; }
+    public boolean isCurrentGpsProviderEnabled() { return currentGpsProviderEnabled; }
+
+    public static String formatGpsStatusLabel(boolean hasPermission, boolean providerEnabled,
+                                              float accuracyMeters, String sourceLabel) {
+        if (!hasPermission) {
+            return "● Izin Lokasi Belum Aktif";
+        }
+        if (!providerEnabled) {
+            return "● GPS Nonaktif (Default)";
+        }
+        if (accuracyMeters >= 0f) {
+            return String.format(Locale.getDefault(), "● Aktif • Akurasi ±%d m", Math.round(accuracyMeters));
+        }
+        String src = (sourceLabel != null && !sourceLabel.trim().isEmpty()) ? sourceLabel : "Siap";
+        return "● Aktif (" + src + ")";
+    }
+
+    public void addWeatherListener(WeatherContextListener listener) {
+        if (listener != null) {
+            weatherListeners.add(listener);
+        }
+    }
+
+    public void removeWeatherListener(WeatherContextListener listener) {
+        if (listener != null) {
+            weatherListeners.remove(listener);
+        }
+    }
+
+    /**
+     * Memuat cache cuaca terakhir Open-Meteo dari SharedPreferences (mitigasi offline SSOT R-01).
+     */
+    public synchronized void ensureWeatherCacheLoaded(Context context) {
+        if (weatherCacheLoaded || context == null) {
+            return;
+        }
+        weatherCacheLoaded = true;
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(WEATHER_CACHE_PREFS, Context.MODE_PRIVATE);
+        if (!prefs.contains("summary")) {
+            return;
+        }
+        float tempC = prefs.getFloat("temp_c", currentTempC);
+        int humidity = prefs.getInt("humidity_percent", currentHumidityPercent);
+        int code = prefs.getInt("weather_code", currentWeatherCode);
+        boolean raining = prefs.getBoolean("is_raining", currentIsRaining);
+        boolean isDay = prefs.getBoolean("is_day", currentIsDay);
+        String summary = prefs.getString("summary", currentWeatherSummary);
+        updateWeatherContext(tempC, code, raining, isDay, summary);
+        this.currentHumidityPercent = humidity;
+        this.currentWeatherSource = WeatherApiService.SOURCE_OFFLINE_CACHE;
+    }
+
+    /**
+     * Mengambil cuaca terkini dari Open-Meteo API secara asynchronous sesuai koordinat aktif,
+     * lalu memperbarui context repository & cache lokal.
+     */
+    public void refreshWeatherAsync(Context context, boolean forceRefresh) {
+        final Context appContext = context != null ? context.getApplicationContext() : null;
+        ensureWeatherCacheLoaded(appContext);
+
+        long now = System.currentTimeMillis();
+        if (!forceRefresh
+                && WeatherApiService.SOURCE_OPEN_METEO.equals(currentWeatherSource)
+                && (now - lastWeatherFetchMs) < WEATHER_REFRESH_INTERVAL_MS) {
+            return;
+        }
+        if (!weatherFetchInFlight.compareAndSet(false, true)) {
+            return;
+        }
+
+        final double targetLat = currentLat;
+        final double targetLon = currentLon;
+        weatherExecutor.execute(() -> {
+            try {
+                WeatherApiService.WeatherSnapshot snapshot =
+                        weatherApiService.fetchCurrentWeather(targetLat, targetLon);
+                applyWeatherSnapshot(snapshot);
+                saveWeatherCache(appContext, snapshot);
+                notifyWeatherListeners();
+            } catch (Exception ignored) {
+                // Offline/timeout: tetap pertahankan cache terakhir atau fallback default tanpa crash
+                notifyWeatherListeners();
+            } finally {
+                weatherFetchInFlight.set(false);
+            }
+        });
+    }
+
+    public synchronized void applyWeatherSnapshot(WeatherApiService.WeatherSnapshot snapshot) {
+        if (snapshot == null) {
+            return;
+        }
+        updateWeatherContext(
+                snapshot.tempC,
+                snapshot.weatherCode,
+                snapshot.isRaining,
+                snapshot.isDay,
+                snapshot.getSummaryText()
+        );
+        this.currentHumidityPercent = snapshot.humidityPercent;
+        this.currentWeatherSource = snapshot.source;
+        this.lastWeatherFetchMs = snapshot.fetchedAtMs;
+    }
+
+    private void saveWeatherCache(Context appContext, WeatherApiService.WeatherSnapshot snapshot) {
+        if (appContext == null || snapshot == null) {
+            return;
+        }
+        appContext.getSharedPreferences(WEATHER_CACHE_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putFloat("temp_c", snapshot.tempC)
+                .putInt("humidity_percent", snapshot.humidityPercent)
+                .putInt("weather_code", snapshot.weatherCode)
+                .putBoolean("is_raining", snapshot.isRaining)
+                .putBoolean("is_day", snapshot.isDay)
+                .putString("summary", snapshot.getSummaryText())
+                .putLong("fetched_at_ms", snapshot.fetchedAtMs)
+                .apply();
+    }
+
+    private void notifyWeatherListeners() {
+        Runnable dispatch = () -> {
+            for (WeatherContextListener listener : weatherListeners) {
+                listener.onWeatherContextUpdated();
+            }
+        };
+        try {
+            new Handler(Looper.getMainLooper()).post(dispatch);
+        } catch (RuntimeException ignored) {
+            dispatch.run();
+        }
     }
 
     public void updateWeatherContext(float tempC, int weatherCode, boolean isRaining, boolean isDay, String summary) {
@@ -461,12 +646,99 @@ public class SantapRepository {
         }
     }
 
+    /**
+     * Memulihkan tema Light/Dark terakhir yang dipicu sensor cahaya, atau memakai Dark Mode
+     * secara default pada malam hari sebelum ada bacaan cahaya terang (> 80 Lux).
+     */
+    public void restoreThemePreference(Context context) {
+        if (context == null) {
+            return;
+        }
+        SharedPreferences prefs = context.getApplicationContext()
+                .getSharedPreferences(THEME_PREFS, Context.MODE_PRIVATE);
+        int targetMode;
+        if (prefs.contains(KEY_NIGHT_MODE)) {
+            targetMode = prefs.getInt(KEY_NIGHT_MODE, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        } else {
+            targetMode = currentIsDay
+                    ? AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                    : AppCompatDelegate.MODE_NIGHT_YES;
+        }
+        if (targetMode != AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                && AppCompatDelegate.getDefaultNightMode() != targetMode) {
+            AppCompatDelegate.setDefaultNightMode(targetMode);
+        }
+    }
+
+    /**
+     * Memperbarui nilai Lux serta menerapkan Auto Dark Mode Hysteresis (<10 Dark, >80 Light,
+     * 10-80 Deadband) secara konsisten di seluruh layar.
+     */
+    public String applyAmbientLightReading(Context context, float lux) {
+        updateAmbientLux(lux);
+        int currentMode = AppCompatDelegate.getDefaultNightMode();
+        int nextMode = resolveHysteresisNightMode(lux, currentMode, currentIsDay);
+
+        if (nextMode != currentMode) {
+            AppCompatDelegate.setDefaultNightMode(nextMode);
+        }
+        if (context != null && (lux < 10f || lux > 80f)) {
+            context.getApplicationContext()
+                    .getSharedPreferences(THEME_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putInt(KEY_NIGHT_MODE, nextMode)
+                    .apply();
+        }
+        if (lux < 10f) {
+            return "Gelap (Dark Mode)";
+        }
+        if (lux > 80f) {
+            return "Terang (Light Mode)";
+        }
+        return "Redup (Deadband)";
+    }
+
+    public static int resolveHysteresisNightMode(float lux, int currentMode, boolean isCurrentlyDay) {
+        if (lux < 10f) {
+            return AppCompatDelegate.MODE_NIGHT_YES;
+        }
+        if (lux > 80f) {
+            return AppCompatDelegate.MODE_NIGHT_NO;
+        }
+        if (currentMode == AppCompatDelegate.MODE_NIGHT_UNSPECIFIED
+                || currentMode == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
+            return isCurrentlyDay ? AppCompatDelegate.MODE_NIGHT_NO : AppCompatDelegate.MODE_NIGHT_YES;
+        }
+        return currentMode;
+    }
+
+    public static boolean isDayByLocalClock() {
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        return hour >= 6 && hour < 18;
+    }
+
     public double getCurrentLat() { return currentLat; }
     public double getCurrentLon() { return currentLon; }
     public float getCurrentTempC() { return currentTempC; }
+    public int getCurrentHumidityPercent() { return currentHumidityPercent; }
+    public int getCurrentWeatherCode() { return currentWeatherCode; }
     public boolean isCurrentRaining() { return currentIsRaining; }
     public float getCurrentAmbientLux() { return currentAmbientLux; }
     public boolean isCurrentDay() { return currentIsDay; }
+    public String getCurrentWeatherSource() { return currentWeatherSource; }
+
+    public String getCurrentWeatherDetailText() {
+        String sourceLabel;
+        if (WeatherApiService.SOURCE_OPEN_METEO.equals(currentWeatherSource)) {
+            sourceLabel = "Open-Meteo API";
+        } else if (WeatherApiService.SOURCE_OFFLINE_CACHE.equals(currentWeatherSource)) {
+            sourceLabel = "Cache Offline Open-Meteo";
+        } else {
+            sourceLabel = "Default Offline";
+        }
+        return String.format(Locale.getDefault(), "Kelembapan: %d%% • Sumber: %s",
+                currentHumidityPercent, sourceLabel);
+    }
 
     public String getCurrentWeatherSummary() { return currentWeatherSummary; }
     public void setCurrentWeatherSummary(String summary) {

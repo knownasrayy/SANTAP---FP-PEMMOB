@@ -8,12 +8,14 @@ import android.os.Looper;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.santap.app.R;
+import com.santap.app.data.SantapRepository;
 import com.santap.app.data.SessionManager;
 import com.santap.app.ui.main.MainActivity;
 
 public class SplashActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        SantapRepository.getInstance().restoreThemePreference(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
