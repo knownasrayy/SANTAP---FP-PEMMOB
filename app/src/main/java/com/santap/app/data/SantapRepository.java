@@ -5,6 +5,7 @@ import android.content.Context;
 import com.santap.app.BuildConfig;
 import com.santap.app.ai.ContextFusionScorer;
 import com.santap.app.ai.HybridMoodAnalyzer;
+import com.santap.app.ai.LocalTrainedMoodModel;
 import com.santap.app.ai.OfflineMoodLexicon;
 import com.santap.app.ai.SantapAiEngine;
 import com.santap.app.ai.logging.AiSessionLogger;
@@ -42,6 +43,7 @@ public class SantapRepository {
     public static final double DEFAULT_LAT = -7.2820; // Kawasan Kampus ITS Sukolilo, Surabaya
     public static final double DEFAULT_LON = 112.7944;
     private static final String ASSETS_SEED_FILE = "seed_places_surabaya.json";
+    private static final String ASSETS_ML_MODEL_FILE = "santap_trained_model.json";
     private static final int DEFAULT_LOCAL_USER_ID = 1;
 
     public interface AiAnalysisCallback {
@@ -54,10 +56,12 @@ public class SantapRepository {
     private final AiSessionLogger.InMemory sessionLogger = new AiSessionLogger.InMemory();
     private final OfflineMoodLexicon offlineLexicon = new OfflineMoodLexicon();
     private final ContextFusionScorer contextScorer = new ContextFusionScorer();
+    private final HybridMoodAnalyzer hybridAnalyzer;
     private final SantapAiEngine aiEngine;
 
     private int nextPlaceId = 100;
     private boolean assetsSeedLoaded = false;
+    private boolean localMlModelLoaded = false;
     private Place pendingRoutePlace = null;
 
     // Live context state (diperbarui dari MapCompassFragment / SensorDashboardFragment / Open-Meteo)
@@ -77,7 +81,7 @@ public class SantapRepository {
                 BuildConfig.LLM_MODEL,
                 LlmApiService.DEFAULT_TIMEOUT_MS
         );
-        HybridMoodAnalyzer hybridAnalyzer = new HybridMoodAnalyzer(llmService, offlineLexicon);
+        this.hybridAnalyzer = new HybridMoodAnalyzer(llmService, offlineLexicon);
         this.aiEngine = new SantapAiEngine(hybridAnalyzer, contextScorer, sessionLogger);
 
         seedPlaces();
@@ -93,11 +97,15 @@ public class SantapRepository {
     }
 
     /**
-     * Memuat 36 POI kuliner Surabaya/ITS dari assets/seed_places_surabaya.json sekali saat aplikasi dibuka,
-     * tanpa menghapus tempat favorit atau pin kustom yang sudah ada.
+     * Memuat model ML hasil training Kaggle (assets/santap_trained_model.json) dan
+     * 36 POI kuliner Surabaya/ITS (assets/seed_places_surabaya.json) sekali saat aplikasi dibuka.
      */
     public synchronized int ensureAssetsSeedLoaded(Context context) {
-        if (assetsSeedLoaded || context == null) {
+        if (context == null) {
+            return 0;
+        }
+        ensureLocalMlModelLoaded(context);
+        if (assetsSeedLoaded) {
             return 0;
         }
         int added = 0;
@@ -162,6 +170,32 @@ public class SantapRepository {
             // Tetap aman menggunakan 8 fallback seed jika asset gagal dibaca
         }
         return added;
+    }
+
+    public synchronized boolean ensureLocalMlModelLoaded(Context context) {
+        if (localMlModelLoaded || context == null) {
+            return localMlModelLoaded;
+        }
+        try (InputStream is = context.getApplicationContext().getAssets().open(ASSETS_ML_MODEL_FILE)) {
+            LocalTrainedMoodModel trainedModel = LocalTrainedMoodModel.loadFromStream(is);
+            hybridAnalyzer.setLocalTrainedModel(trainedModel);
+            localMlModelLoaded = true;
+        } catch (Exception ignored) {
+            // Aman fallback ke Gemini API / OfflineMoodLexicon bila asset tidak tersedia
+        }
+        return localMlModelLoaded;
+    }
+
+    public boolean isLocalMlModelLoaded() {
+        return localMlModelLoaded;
+    }
+
+    public void setAiRoutingMode(HybridMoodAnalyzer.RoutingMode mode) {
+        hybridAnalyzer.setRoutingMode(mode);
+    }
+
+    public HybridMoodAnalyzer.RoutingMode getAiRoutingMode() {
+        return hybridAnalyzer.getRoutingMode();
     }
 
     private static boolean containsPlaceName(List<Place> list, String name) {
@@ -334,9 +368,16 @@ public class SantapRepository {
         }
         ScoredPlace top = result.scoredPlaces.get(0);
         String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-        String sourceTag = result.triggeredByShake
-                ? "Shake"
-                : (ParsedMoodIntent.SOURCE_LLM_API.equals(top.analysisSource) ? "Gemini AI" : "Offline");
+        String sourceTag;
+        if (result.triggeredByShake) {
+            sourceTag = "Shake";
+        } else if (ParsedMoodIntent.SOURCE_LLM_API.equals(top.analysisSource)) {
+            sourceTag = "Gemini AI";
+        } else if (ParsedMoodIntent.SOURCE_LOCAL_ML.equals(top.analysisSource)) {
+            sourceTag = "ML Kaggle";
+        } else {
+            sourceTag = "Offline";
+        }
 
         String moodTitle = (selectedMood != null && !selectedMood.trim().isEmpty())
                 ? selectedMood.trim()

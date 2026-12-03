@@ -8,23 +8,64 @@ import com.santap.app.data.remote.LlmRequestResponse;
 import java.io.IOException;
 
 /**
- * Orkestrator Hybrid AI Engine sesuai ADR-002 (SANTAP_SSOT v1.4):
- * - Emoji cepat / offline -> langsung OfflineMoodLexicon (< 300 ms).
- * - Prompt teks bebas + online -> panggil LlmApiService (Gemini / Vertex AI, timeout <= 2.5 s).
- * - Jika LLM error / timeout / JSON invalid -> otomatis fallback ke OfflineMoodLexicon tanpa crash.
+ * Orkestrator 3-Tier Confidence-Based Hybrid AI Engine (SANTAP_SSOT v1.4 + Model ML Kaggle):
+ * - Tier 0 (Emoji cepat tanpa teks bebas): OfflineMoodLexicon (< 3 ms, 0 kuota API).
+ * - Tier 1 (Teks bebas -> On-Device Kaggle-Trained Model): LocalTrainedMoodModel (< 5 ms, 0 kuota API).
+ *   Jika confidence >= threshold (default 0.65), langsung pakai hasil ML lokal -> hemat kuota Gemini API!
+ * - Tier 2 (Eskalasi Gemini API): Hanya dipanggil bila kalimat kompleks/ambigu (confidence < threshold)
+ *   saat online, atau saat mode GEMINI_PRIORITY aktif.
+ * - Tier 3 (Fallback Aman): Jika Gemini error/timeout/offline, otomatis kembali ke ML Lokal / OfflineMoodLexicon.
  */
 public class HybridMoodAnalyzer {
 
+    public enum RoutingMode {
+        /** Hemat API: pakai Model ML Kaggle lokal jika yakin (>= threshold), panggil Gemini hanya bila ragu. */
+        AUTO_SMART,
+        /** 100% Lokal (0 kuota API): selalu pakai Model ML Kaggle + Lexicon Fallback. */
+        LOCAL_ML_ONLY,
+        /** Prioritas Cloud: coba Gemini API dulu saat online, fallback ke ML Kaggle / Lexicon jika gagal. */
+        GEMINI_PRIORITY
+    }
+
     private final LlmApiService llmApiService;
     private final OfflineMoodLexicon offlineLexicon;
+    private volatile LocalTrainedMoodModel localTrainedModel;
+    private volatile RoutingMode routingMode = RoutingMode.AUTO_SMART;
 
     public HybridMoodAnalyzer(LlmApiService llmApiService) {
-        this(llmApiService, new OfflineMoodLexicon());
+        this(llmApiService, new OfflineMoodLexicon(), null);
     }
 
     public HybridMoodAnalyzer(LlmApiService llmApiService, OfflineMoodLexicon offlineLexicon) {
+        this(llmApiService, offlineLexicon, null);
+    }
+
+    public HybridMoodAnalyzer(
+            LlmApiService llmApiService,
+            OfflineMoodLexicon offlineLexicon,
+            LocalTrainedMoodModel localTrainedModel
+    ) {
         this.llmApiService = llmApiService;
         this.offlineLexicon = offlineLexicon != null ? offlineLexicon : new OfflineMoodLexicon();
+        this.localTrainedModel = localTrainedModel;
+    }
+
+    public void setLocalTrainedModel(LocalTrainedMoodModel model) {
+        this.localTrainedModel = model;
+    }
+
+    public LocalTrainedMoodModel getLocalTrainedModel() {
+        return localTrainedModel;
+    }
+
+    public void setRoutingMode(RoutingMode mode) {
+        if (mode != null) {
+            this.routingMode = mode;
+        }
+    }
+
+    public RoutingMode getRoutingMode() {
+        return routingMode;
     }
 
     /**
@@ -35,33 +76,60 @@ public class HybridMoodAnalyzer {
             return new ParsedMoodIntent();
         }
 
-        // Jalur cepat: emoji tanpa teks bebas, atau tidak ada internet / API key kosong
-        if (!input.hasFreeText() || !isOnline || llmApiService == null || !llmApiService.isConfigured()) {
+        // Tier 0: Emoji cepat tanpa teks bebas -> langsung OfflineMoodLexicon (< 3 ms, 0 API)
+        if (!input.hasFreeText()) {
             return offlineLexicon.analyze(input);
         }
 
-        // Jalur online: panggil LLM API lalu gabungkan keywords offline untuk pengayaan skor
-        try {
-            LlmRequestResponse.MoodLlmResult llmResult = llmApiService.analyzeFreeText(input);
-            ParsedMoodIntent offlineRef = offlineLexicon.analyze(input);
+        ParsedMoodIntent offlineRef = offlineLexicon.analyze(input);
+        LocalTrainedMoodModel mlModel = this.localTrainedModel;
+        LocalTrainedMoodModel.Prediction mlPred = null;
+        if (mlModel != null) {
+            mlPred = mlModel.predict(input.rawText);
+        }
 
-            int maxPrice = llmResult.maxPrice;
-            if (input.filterMaxPriceTier >= 1 && input.filterMaxPriceTier <= 3) {
-                maxPrice = Math.min(maxPrice, input.filterMaxPriceTier);
+        boolean canCallGemini = isOnline
+                && routingMode != RoutingMode.LOCAL_ML_ONLY
+                && llmApiService != null
+                && llmApiService.isConfigured();
+
+        // Tier 1 (AUTO_SMART / LOCAL_ML_ONLY): pakai Kaggle-trained ML model jika yakin atau offline!
+        if (mlPred != null && mlPred.matchedVocabTerms > 0) {
+            boolean confidentEnough = mlPred.emotionConfidence >= mlModel.getConfidenceThreshold();
+            if (routingMode == RoutingMode.LOCAL_ML_ONLY
+                    || (routingMode == RoutingMode.AUTO_SMART && confidentEnough)
+                    || !canCallGemini) {
+                return mlModel.toParsedMoodIntent(mlPred, input, offlineRef.extraKeywords);
             }
-
-            return new ParsedMoodIntent(
-                    llmResult.emotion,
-                    llmResult.foodTemp,
-                    llmResult.atmosphere,
-                    maxPrice,
-                    ParsedMoodIntent.SOURCE_LLM_API,
-                    llmResult.reasonHint,
-                    offlineRef.extraKeywords
-            );
-        } catch (IOException | RuntimeException fallbackTrigger) {
-            // Fallback aman tanpa crash (ADR-002)
-            return offlineLexicon.analyze(input);
         }
+
+        // Tier 2: Escalation ke Gemini API (kalimat kompleks/ambigu atau mode GEMINI_PRIORITY)
+        if (canCallGemini) {
+            try {
+                LlmRequestResponse.MoodLlmResult llmResult = llmApiService.analyzeFreeText(input);
+                int maxPrice = llmResult.maxPrice;
+                if (input.filterMaxPriceTier >= 1 && input.filterMaxPriceTier <= 3) {
+                    maxPrice = Math.min(maxPrice, input.filterMaxPriceTier);
+                }
+                return new ParsedMoodIntent(
+                        llmResult.emotion,
+                        llmResult.foodTemp,
+                        llmResult.atmosphere,
+                        maxPrice,
+                        ParsedMoodIntent.SOURCE_LLM_API,
+                        1.0f,
+                        llmResult.reasonHint,
+                        offlineRef.extraKeywords
+                );
+            } catch (IOException | RuntimeException ignoredFallback) {
+                // Lanjut ke Tier 3 Fallback di bawah tanpa crash
+            }
+        }
+
+        // Tier 3: Fallback aman — utamakan model ML lokal jika ada kata yang dikenali, selain itu OfflineMoodLexicon
+        if (mlPred != null && mlPred.matchedVocabTerms > 0) {
+            return mlModel.toParsedMoodIntent(mlPred, input, offlineRef.extraKeywords);
+        }
+        return offlineRef;
     }
 }

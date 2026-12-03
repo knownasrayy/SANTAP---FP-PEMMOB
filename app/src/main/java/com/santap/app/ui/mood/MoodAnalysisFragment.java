@@ -169,7 +169,7 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
         if (btnSendPrompt != null) {
             btnSendPrompt.setEnabled(false);
         }
-        if (allowOnlineLlm) {
+        if (allowOnlineLlm && !repository.isLocalMlModelLoaded()) {
             Toast.makeText(requireContext(), "Menganalisis perasaan & cuaca dengan Gemini AI...", Toast.LENGTH_SHORT).show();
         }
 
@@ -188,9 +188,15 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
 
                 if (result != null && result.scoredPlaces != null && !result.scoredPlaces.isEmpty()) {
                     ScoredPlace top = result.scoredPlaces.get(0);
-                    String modeLabel = ParsedMoodIntent.SOURCE_LLM_API.equals(top.analysisSource)
-                            ? "Gemini AI"
-                            : "Offline AI";
+                    String modeLabel;
+                    if (ParsedMoodIntent.SOURCE_LLM_API.equals(top.analysisSource)) {
+                        modeLabel = "Gemini AI";
+                    } else if (ParsedMoodIntent.SOURCE_LOCAL_ML.equals(top.analysisSource)) {
+                        int confPct = result.intent != null ? Math.round(result.intent.confidence * 100f) : 0;
+                        modeLabel = "ML Kaggle " + confPct + "%";
+                    } else {
+                        modeLabel = "Offline AI";
+                    }
                     String latencyLabel = result.elapsedMs >= 1000
                             ? String.format(Locale.ROOT, "%.1f dtk", result.elapsedMs / 1000.0)
                             : result.elapsedMs + " ms";

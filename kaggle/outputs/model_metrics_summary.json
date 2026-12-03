@@ -1,0 +1,30 @@
+{
+  "model_version": "santap-kaggle-tfidf-lr-v1.0",
+  "model_file_size_kb": 152.6,
+  "metrics": {
+    "emotion_test_accuracy": 0.7765,
+    "emotion_test_macro_f1": 0.8432,
+    "emotion_cv5_macro_f1": 0.8515,
+    "food_temp_test_accuracy": 1.0,
+    "food_temp_test_macro_f1": 1.0,
+    "atmosphere_test_accuracy": 1.0,
+    "atmosphere_test_macro_f1": 1.0,
+    "budget_test_accuracy": 1.0,
+    "budget_test_macro_f1": 1.0,
+    "vocab_size": 1200,
+    "emotion_train_samples": 894,
+    "culinary_train_samples": 534,
+    "indonlu_emot_samples": 360
+  },
+  "borapajo_comfort_food_triggers": {
+    "Boredom": 49,
+    "Stress": 22,
+    "Sadness": 18,
+    "None": 5,
+    "Laziness": 4,
+    "Hunger": 3,
+    "Happiness": 3,
+    "Cold Weather": 1,
+    "Watching TV": 1
+  }
+}

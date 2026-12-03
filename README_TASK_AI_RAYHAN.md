@@ -48,7 +48,12 @@
 - [x] Sambungkan konteks sensor & atmosfer (`updateWeatherContext`, `updateAmbientLux` dari `SensorDashboardFragment`, & callback `Shake` Accelerometer) ke `SantapRepository` / `SantapAiEngine` *(siap langsung menerima update Open-Meteo real-time dari modul Ni'mah)*.
 - [x] Sambungkan `SantapAiEngine` (`analyzeMoodAsync`, `triggerShakeRecommendationAsync`, `resetAiOrderAndFilters`) + 36 POI seed Surabaya (`assets/seed_places_surabaya.json`) + `SessionManager` preferensi awal ke `MoodAnalysisFragment` & pin warna peta `MapCompassFragment` (**Faqih**).
 - [x] Sambungkan pencatatan `mood_sessions`, `recommendation_logs`, & `AiHistoryItem` agar riwayat AI (beserta label `Gemini AI` / `Offline` / `Shake`) otomatis muncul di halaman Riwayat **Fitur 4** (`FavoriteHistoryFragment`), serta sinkronkan *vibe tags* Fitur 4 ke `ContextFusionScorer`.
-- [ ] Push update integrasi branch `AI-RAYHAN` ke GitHub / PR ke `main`, lalu lakukan *smoke test* alur Fitur 1 secara *end-to-end* di 1 HP Android fisik (APK siap di `app/build/outputs/apk/debug/app-debug.apk`).
+- [x] **Bonus Nilai Tambah — Model ML Terlatih Sendiri di Kaggle (`santap-kaggle-tfidf-lr-v1.0`):**
+  - [x] Notebook Kaggle tereksekusi penuh (v4): `https://www.kaggle.com/code/rayhanagnankusuma/santap-ai-pemmob` menggunakan **IndoNLU EmoT (`Twitter_Emotion_Dataset.csv` + `kamus_singkatan.csv`)**, **Kaggle `borapajo/food-choices`**, dan korpus kuliner mahasiswa Indonesia (**894 teks unik**, **1.200 fitur TF-IDF**).
+  - [x] Metrik evaluasi asli: Emotion **5-Fold CV Macro-F1 `85,15%`** (Test Macro-F1 `84,32%`), FoodTemp/Atmosphere/Budget **Macro-F1 `100%`**.
+  - [x] Diekspor ke `app/src/main/assets/santap_trained_model.json` (**152,6 KB**) + dijalankan pure Java 11 oleh `LocalTrainedMoodModel.java` (**`1,44 ms`**, paritas `0.000005` terhadap scikit-learn) dalam arsitektur **3-Tier Confidence-Based Hybrid AI** (hemat kuota Gemini API; Gemini hanya dipanggil bila *confidence* `< 0,65`).
+  - [x] Grafik PPT tersimpan di `kaggle/outputs/confusion_matrix_emotion.png` & `kaggle/outputs/borapajo_comfort_food_eda.png`.
+- [ ] Push update integrasi branch `AI-RAYHAN` / `main` ke GitHub, lalu lakukan *smoke test* alur Fitur 1 secara *end-to-end* di 1 HP Android fisik (APK siap di `app/build/outputs/apk/debug/app-debug.apk`).
 
 ### Tahap 4 — QA, Uji Offline & Stress Test (`M4`: 3–6 Des 2026)
 - [ ] Uji skenario **Airplane Mode** (internet mati total): pastikan analisis mood & scoring tetap selesai dalam `< 300 ms` tanpa error.

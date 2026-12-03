@@ -1,0 +1,92 @@
+[
+  {
+    "prompt": "lagi capek banget abis praktikum, hujan, butuh yang berkuah hangat dan murah",
+    "emotion": "lelah",
+    "emotion_confidence": 0.8926,
+    "food_temp": "hot_soup",
+    "atmosphere": "indoor_cozy",
+    "is_hemat": true,
+    "hemat_prob": 0.88703
+  },
+  {
+    "prompt": "panas banget gerah pengen yang seger dan ber-AC",
+    "emotion": "santai",
+    "emotion_confidence": 0.8933,
+    "food_temp": "cold_fresh",
+    "atmosphere": "indoor_ac",
+    "is_hemat": false,
+    "hemat_prob": 0.08122
+  },
+  {
+    "prompt": "pusing tugas pengen tempat nugas yang tenang",
+    "emotion": "stres",
+    "emotion_confidence": 0.81363,
+    "food_temp": "warm",
+    "atmosphere": "indoor_cozy",
+    "is_hemat": false,
+    "hemat_prob": 0.07377
+  },
+  {
+    "prompt": "bokek akhir bulan cari makan hemat dekat kampus",
+    "emotion": "hemat",
+    "emotion_confidence": 0.88626,
+    "food_temp": "warm",
+    "atmosphere": "any",
+    "is_hemat": true,
+    "hemat_prob": 0.95641
+  },
+  {
+    "prompt": "laper banget belum makan dari pagi pengen nasi padang",
+    "emotion": "lapar",
+    "emotion_confidence": 0.88674,
+    "food_temp": "warm",
+    "atmosphere": "any",
+    "is_hemat": false,
+    "hemat_prob": 0.09673
+  },
+  {
+    "prompt": "seneng banget hari ini pengen traktir teman makan gelato",
+    "emotion": "senang",
+    "emotion_confidence": 0.86878,
+    "food_temp": "neutral",
+    "atmosphere": "indoor_ac",
+    "is_hemat": false,
+    "hemat_prob": 0.05607
+  },
+  {
+    "prompt": "mager dan lelah malam hujan mau bakso kuah hangat",
+    "emotion": "lelah",
+    "emotion_confidence": 0.72101,
+    "food_temp": "hot_soup",
+    "atmosphere": "indoor_cozy",
+    "is_hemat": true,
+    "hemat_prob": 0.51654
+  },
+  {
+    "prompt": "stres deadline skripsi pengen kopi di kafe nyaman",
+    "emotion": "stres",
+    "emotion_confidence": 0.73238,
+    "food_temp": "warm",
+    "atmosphere": "indoor_cozy",
+    "is_hemat": false,
+    "hemat_prob": 0.0471
+  },
+  {
+    "prompt": "tanggal tua pengen warteg murah kenyang",
+    "emotion": "hemat",
+    "emotion_confidence": 0.85194,
+    "food_temp": "warm",
+    "atmosphere": "any",
+    "is_hemat": true,
+    "hemat_prob": 0.90871
+  },
+  {
+    "prompt": "cuaca terik banget haus mau es teler segar ruangan adem",
+    "emotion": "santai",
+    "emotion_confidence": 0.65016,
+    "food_temp": "cold_fresh",
+    "atmosphere": "indoor_ac",
+    "is_hemat": false,
+    "hemat_prob": 0.08571
+  }
+]
