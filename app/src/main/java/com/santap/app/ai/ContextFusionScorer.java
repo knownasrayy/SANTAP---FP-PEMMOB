@@ -180,6 +180,24 @@ public class ContextFusionScorer {
         float score = 20.0f;
         Set<String> placeTags = parseTagSet(place.moodTags);
         placeTags.addAll(parseTagSet(place.userVibeTags));
+        if (place.getVibeTags() != null) {
+            for (String vibe : place.getVibeTags()) {
+                if (vibe != null && !vibe.trim().isEmpty()) {
+                    for (String part : vibe.toLowerCase(Locale.ROOT).split("[,/\\s]+")) {
+                        String trimmed = part.trim();
+                        if (!trimmed.isEmpty()) {
+                            placeTags.add(trimmed);
+                            if ("kantong".equals(trimmed) || "ramah".equals(trimmed)) {
+                                placeTags.add("hemat");
+                            } else if ("tenang".equals(trimmed) || "cozy".equals(trimmed) || "wifi".equals(trimmed)) {
+                                placeTags.add("nugas");
+                                placeTags.add("stres");
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         // 1. Kecocokan emosi utama (maks +40)
         if (intent.detectedEmotion != null && placeTags.contains(intent.detectedEmotion.toLowerCase(Locale.ROOT))) {

@@ -2,6 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
+def localProps = new Properties()
+def localPropsFile = rootProject.file('local.properties')
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { localProps.load(it) }
+}
+def llmApiKey = (localProps.getProperty('LLM_API_KEY', '') ?: '').trim().replace('\\', '\\\\').replace('"', '\\"')
+def llmModel = (localProps.getProperty('LLM_MODEL', 'gemini-flash-lite-latest') ?: 'gemini-flash-lite-latest').trim().replace('\\', '\\\\').replace('"', '\\"')
+
 android {
     namespace 'com.santap.app'
     compileSdk 34
@@ -13,7 +21,14 @@ android {
         versionCode 1
         versionName "1.0-demo"
 
+        buildConfigField "String", "LLM_API_KEY", "\"${llmApiKey}\""
+        buildConfigField "String", "LLM_MODEL", "\"${llmModel}\""
+
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

@@ -19,7 +19,7 @@
 ## 2. Checklist Tugas Harian per Milestone
 
 ### Tahap 1 — Fondasi Data & Offline Core (`M1`: 30 Nov 2026)
-- [ ] Pastikan struktur proyek Java 11 & dependencies (`Retrofit`, `Gson`, `Room`) siap dipakai tanpa error Gradle *(menunggu base project Android Studio dari tim; seluruh class AI sudah lulus kompilasi `javac --release 11`)*.
+- [x] Pastikan struktur proyek Java 11 & Gradle siap dipakai tanpa error (`app/build.gradle` sudah menginjeksi `BuildConfig.LLM_API_KEY` & `BuildConfig.LLM_MODEL` dari `local.properties`, dan `gradlew assembleDebug` lulus **BUILD SUCCESSFUL** menghasilkan `app-debug.apk`).
 - [x] Verifikasi & lengkapi *seed* 30–50 POI kuliner di Room DB (`app/src/main/assets/seed_places_surabaya.json` — **36 POI kuliner Surabaya** lengkap dengan kolom wajib `price_tier`, `is_indoor`, `has_ac`, `food_temp`, `mood_tags`, `weather_tags`, `light_pref`, `base_rating`).
 - [x] Buat model kontrak input-output AI (`app/src/main/java/com/santap/app/data/model/Place.java` + `ai/model/`):
   - [x] `MoodAnalysisInput.java`
@@ -43,12 +43,12 @@
   - [x] Insert ke tabel `mood_sessions` (termasuk `analysis_source`: `llm_api` / `offline_fallback`).
   - [x] Insert ke tabel `recommendation_logs` (termasuk `total_score`, `distance_meters`, `ai_reason`, `triggered_by_shake`).
 
-### Tahap 3 — Merge & Integrasi Tengah Jalan (`M3`: 2 Des 2026)
-- [ ] Absen kelas Pemrograman Mobile & sinkronisasi branch ke `main`.
-- [ ] Sambungkan `LiveData` konteks real-time & callback `Shake` dari modul Sensor/Cuaca (**Ni'mah**).
-- [ ] Sambungkan `LiveData<List<ScoredPlace>>` dan pemicu aksi UI (emoji, input teks, tombol analisis/reset) dengan layar UI & Peta (**Faqih**).
-- [ ] Pastikan `mood_sessions` dan `recommendation_logs` langsung terbaca di halaman Riwayat **Fitur 4** (**Faqih**).
-- [ ] Lakukan *smoke test* alur Fitur 1 secara *end-to-end* di 1 HP Android fisik.
+### Tahap 3 — Merge & Integrasi Tengah Jalan (`M3`: 2–3 Des 2026)
+- [x] Pull & merge update base project Android Studio (UI/UX, OSMDroid Map, Routing) dari `origin/main` ke branch `AI-RAYHAN`.
+- [x] Sambungkan konteks sensor & atmosfer (`updateWeatherContext`, `updateAmbientLux` dari `SensorDashboardFragment`, & callback `Shake` Accelerometer) ke `SantapRepository` / `SantapAiEngine` *(siap langsung menerima update Open-Meteo real-time dari modul Ni'mah)*.
+- [x] Sambungkan `SantapAiEngine` (`analyzeMoodAsync`, `triggerShakeRecommendationAsync`, `resetAiOrderAndFilters`) + 36 POI seed Surabaya (`assets/seed_places_surabaya.json`) + `SessionManager` preferensi awal ke `MoodAnalysisFragment` & pin warna peta `MapCompassFragment` (**Faqih**).
+- [x] Sambungkan pencatatan `mood_sessions`, `recommendation_logs`, & `AiHistoryItem` agar riwayat AI (beserta label `Gemini AI` / `Offline` / `Shake`) otomatis muncul di halaman Riwayat **Fitur 4** (`FavoriteHistoryFragment`), serta sinkronkan *vibe tags* Fitur 4 ke `ContextFusionScorer`.
+- [ ] Push update integrasi branch `AI-RAYHAN` ke GitHub / PR ke `main`, lalu lakukan *smoke test* alur Fitur 1 secara *end-to-end* di 1 HP Android fisik (APK siap di `app/build/outputs/apk/debug/app-debug.apk`).
 
 ### Tahap 4 — QA, Uji Offline & Stress Test (`M4`: 3–6 Des 2026)
 - [ ] Uji skenario **Airplane Mode** (internet mati total): pastikan analisis mood & scoring tetap selesai dalam `< 300 ms` tanpa error.

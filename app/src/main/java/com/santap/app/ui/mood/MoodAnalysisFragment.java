@@ -6,10 +6,15 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -25,28 +30,37 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.santap.app.R;
+import com.santap.app.ai.model.ParsedMoodIntent;
+import com.santap.app.ai.model.ScoredPlace;
 import com.santap.app.data.SantapRepository;
-import com.santap.app.data.model.AiHistoryItem;
+import com.santap.app.data.SessionManager;
 import com.santap.app.data.model.Place;
 import com.santap.app.ui.detail.PlaceDetailActivity;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.Locale;
+import java.util.Set;
 
+/**
+ * FITUR 1 — Analisis Mood & Rekomendasi AI + Shake-to-SANTAP.
+ * Terintegrasi dengan SantapAiEngine (Hybrid Gemini API + Offline Lexicon Fallback),
+ * 36 POI Seed Surabaya, preferensi awal SessionManager, dan riwayat otomatis ke Fitur 4.
+ */
 public class MoodAnalysisFragment extends Fragment implements SensorEventListener {
 
     private static final float SHAKE_THRESHOLD_DELTA_G = 12.0f;
     private static final long SHAKE_DEBOUNCE_MS = 1000L;
 
     private SantapRepository repository;
+    private SessionManager sessionManager;
     private PlaceRecommendationAdapter adapter;
     private TextInputEditText etAiPrompt;
+    private MaterialButton btnSendPrompt;
     private TextView tvCity;
     private TextView tvWeatherSummary;
 
     private MaterialCardView[] moodCards;
     private String selectedMood = "Lelah";
+    private boolean isAnalyzing = false;
 
     private SensorManager sensorManager;
     private Sensor accelerometer;
@@ -63,16 +77,17 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         repository = SantapRepository.getInstance();
+        sessionManager = new SessionManager(requireContext());
+        repository.ensureAssetsSeedLoaded(requireContext());
 
         tvCity = view.findViewById(R.id.tvCity);
         tvWeatherSummary = view.findViewById(R.id.tvWeatherSummary);
         etAiPrompt = view.findViewById(R.id.etAiPrompt);
-        MaterialButton btnSendPrompt = view.findViewById(R.id.btnSendPrompt);
+        btnSendPrompt = view.findViewById(R.id.btnSendPrompt);
         View bannerShake = view.findViewById(R.id.bannerShake);
         RecyclerView rvRecommendations = view.findViewById(R.id.rvRecommendations);
 
-        tvCity.setText("Surabaya • " + repository.getCurrentDayNight());
-        tvWeatherSummary.setText(repository.getCurrentWeatherSummary());
+        updateHeaderContext();
 
         MaterialCardView btnStres = view.findViewById(R.id.btnMoodStres);
         MaterialCardView btnLelah = view.findViewById(R.id.btnMoodLelah);
@@ -92,7 +107,14 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
         adapter = new PlaceRecommendationAdapter(repository.getPlaces(), this::openPlaceDetail);
         rvRecommendations.setAdapter(adapter);
 
-        btnSendPrompt.setOnClickListener(v -> runMoodAnalysis());
+        btnSendPrompt.setOnClickListener(v -> runPromptMoodAnalysis());
+        etAiPrompt.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEND || actionId == EditorInfo.IME_ACTION_DONE) {
+                runPromptMoodAnalysis();
+                return true;
+            }
+            return false;
+        });
         bannerShake.setOnClickListener(v -> triggerShakeAction());
 
         sensorManager = (SensorManager) requireContext().getSystemService(Context.SENSOR_SERVICE);
@@ -101,11 +123,21 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
         }
     }
 
+    private void updateHeaderContext() {
+        if (tvCity != null) {
+            tvCity.setText("Surabaya • " + repository.getCurrentDayNight());
+        }
+        if (tvWeatherSummary != null) {
+            tvWeatherSummary.setText(repository.getCurrentWeatherSummary());
+        }
+    }
+
     private void bindMoodCard(MaterialCardView card, String moodLabel) {
         card.setOnClickListener(v -> {
             selectedMood = moodLabel;
             highlightMoodCard(card);
-            runMoodAnalysis();
+            // Jalur cepat emoji (< 300 ms, 0 panggilan API) sesuai SSOT ADR-002
+            runHybridAnalysis(moodLabel, "", false);
         });
     }
 
@@ -123,40 +155,113 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
         }
     }
 
-    private void runMoodAnalysis() {
+    private void runPromptMoodAnalysis() {
         String prompt = etAiPrompt.getText() != null ? etAiPrompt.getText().toString().trim() : "";
-        repository.shuffleAndScoreForMood(selectedMood, prompt);
-        adapter.notifyDataSetChanged();
+        boolean allowOnlineLlm = !prompt.isEmpty() && isNetworkAvailable();
+        runHybridAnalysis(selectedMood, prompt, allowOnlineLlm);
+    }
 
-        if (!repository.getPlaces().isEmpty()) {
-            Place top = repository.getPlaces().get(0);
-            String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-            String inputLabel = prompt.isEmpty() ? selectedMood : selectedMood + " • \"" + prompt + "\"";
-            repository.addAiHistory(new AiHistoryItem(
-                    "Hari ini, " + timeStr,
-                    inputLabel,
-                    repository.getCurrentWeatherSummary() + " • " + repository.getCurrentDayNight(),
-                    top.getName(),
-                    top.getAiScore()
-            ));
+    private void runHybridAnalysis(String mood, String prompt, boolean allowOnlineLlm) {
+        if (isAnalyzing) {
+            return;
         }
-        Toast.makeText(requireContext(), "Rekomendasi diperbarui untuk mood: " + selectedMood, Toast.LENGTH_SHORT).show();
+        isAnalyzing = true;
+        if (btnSendPrompt != null) {
+            btnSendPrompt.setEnabled(false);
+        }
+        if (allowOnlineLlm) {
+            Toast.makeText(requireContext(), "Menganalisis perasaan & cuaca dengan Gemini AI...", Toast.LENGTH_SHORT).show();
+        }
+
+        String initialPrefCsv = getInitialFoodPrefCsv();
+        repository.analyzeMoodAsync(mood, prompt, initialPrefCsv, allowOnlineLlm, result -> {
+            if (!isAdded()) return;
+            requireActivity().runOnUiThread(() -> {
+                isAnalyzing = false;
+                if (btnSendPrompt != null) {
+                    btnSendPrompt.setEnabled(true);
+                }
+                updateHeaderContext();
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+
+                if (result != null && result.scoredPlaces != null && !result.scoredPlaces.isEmpty()) {
+                    ScoredPlace top = result.scoredPlaces.get(0);
+                    String modeLabel = ParsedMoodIntent.SOURCE_LLM_API.equals(top.analysisSource)
+                            ? "Gemini AI"
+                            : "Offline AI";
+                    String latencyLabel = result.elapsedMs >= 1000
+                            ? String.format(Locale.ROOT, "%.1f dtk", result.elapsedMs / 1000.0)
+                            : result.elapsedMs + " ms";
+                    String msg = String.format(
+                            Locale.ROOT,
+                            "%s (%s) • Top #1: %s (%d%%)",
+                            modeLabel,
+                            latencyLabel,
+                            top.place.getName(),
+                            Math.round(top.totalScore)
+                    );
+                    Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
     }
 
     private void triggerShakeAction() {
-        repository.randomizeRecommendations();
-        adapter.notifyDataSetChanged();
-        if (repository.getPlaces().isEmpty()) return;
+        repository.triggerShakeRecommendationAsync(result -> {
+            if (!isAdded() || result == null || result.scoredPlaces == null || result.scoredPlaces.isEmpty()) {
+                return;
+            }
+            requireActivity().runOnUiThread(() -> {
+                if (adapter != null) {
+                    adapter.notifyDataSetChanged();
+                }
+                Place top = result.scoredPlaces.get(0).place;
+                new AlertDialog.Builder(requireContext())
+                        .setTitle("Shake-to-SANTAP! Pilihan #1")
+                        .setMessage(top.getName() + " (" + top.getAiScore() + "%)\n\n"
+                                + top.getAiReason() + "\nJarak: " + top.getFormattedDistance())
+                        .setPositiveButton("Lihat Detail & Kompas", (d, w) -> openPlaceDetail(top))
+                        .setNegativeButton("Acak Lagi", (d, w) -> triggerShakeAction())
+                        .setNeutralButton("Reset Urutan", (d, w) -> {
+                            repository.resetAiOrderAndFilters();
+                            if (adapter != null) {
+                                adapter.notifyDataSetChanged();
+                            }
+                            Toast.makeText(requireContext(), "Urutan rekomendasi dikembalikan ke skor terbaik.", Toast.LENGTH_SHORT).show();
+                        })
+                        .show();
+            });
+        });
+    }
 
-        Place top = repository.getPlaces().get(0);
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Shake-to-SANTAP! Pilihan #1")
-                .setMessage(top.getName() + " (" + top.getAiScore() + "%)\n\n"
-                        + top.getAiReason() + "\nJarak: " + top.getFormattedDistance())
-                .setPositiveButton("Lihat Detail & Kompas", (d, w) -> openPlaceDetail(top))
-                .setNegativeButton("Acak Lagi", (d, w) -> triggerShakeAction())
-                .setNeutralButton("Tutup", null)
-                .show();
+    private String getInitialFoodPrefCsv() {
+        if (sessionManager == null) {
+            return "";
+        }
+        Set<String> prefs = sessionManager.getInitialPrefs();
+        if (prefs == null || prefs.isEmpty()) {
+            return "";
+        }
+        return TextUtils.join(",", prefs);
+    }
+
+    private boolean isNetworkAvailable() {
+        Context ctx = getContext();
+        if (ctx == null) {
+            return false;
+        }
+        ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) {
+            return false;
+        }
+        Network activeNetwork = cm.getActiveNetwork();
+        if (activeNetwork == null) {
+            return false;
+        }
+        NetworkCapabilities caps = cm.getNetworkCapabilities(activeNetwork);
+        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
     private void openPlaceDetail(Place place) {
@@ -169,7 +274,8 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
     public void onResume() {
         super.onResume();
         if (repository != null && adapter != null) {
-            repository.recalculateDistances();
+            updateHeaderContext();
+            repository.recalculateDistancesKeepingOrder();
             adapter.notifyDataSetChanged();
         }
         if (sensorManager != null && accelerometer != null) {

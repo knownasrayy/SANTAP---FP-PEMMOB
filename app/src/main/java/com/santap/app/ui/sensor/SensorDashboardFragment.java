@@ -123,6 +123,9 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
             tvAccelValue.setText(String.format(Locale.getDefault(), "Δg: %.2f m/s² (%s)", deltaG, state));
         } else if (type == Sensor.TYPE_LIGHT) {
             float lux = event.values[0];
+            if (repository != null) {
+                repository.updateAmbientLux(lux);
+            }
             String modeLabel;
             if (lux < 10f) {
                 modeLabel = "Gelap (Dark Mode)";

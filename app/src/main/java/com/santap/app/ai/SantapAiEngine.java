@@ -151,6 +151,19 @@ public class SantapAiEngine {
     }
 
     /**
+     * Mengisi baseline awal agar fitur Shake langsung bekerja bahkan sebelum user menekan tombol Analisis.
+     */
+    public void seedBaseline(
+            MoodAnalysisInput input,
+            ParsedMoodIntent intent,
+            List<ScoredPlace> baseline
+    ) {
+        this.lastInput = input;
+        this.lastIntent = intent;
+        this.lastBaselineResults = baseline != null ? new ArrayList<>(baseline) : new ArrayList<>();
+    }
+
+    /**
      * Reset filter & kembalikan daftar ke urutan skor deterministik default.
      */
     public List<ScoredPlace> resetFilterAndRestoreOrder() {
