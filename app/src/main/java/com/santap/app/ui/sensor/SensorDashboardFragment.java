@@ -1,7 +1,8 @@
 package com.santap.app.ui.sensor;
 
-import android.app.Activity;
+import android.Manifest;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -15,7 +16,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
@@ -24,16 +24,17 @@ import com.santap.app.data.SantapRepository;
 
 import java.util.Locale;
 
-public class SensorDashboardFragment extends Fragment implements SensorEventListener {
+public class SensorDashboardFragment extends Fragment
+        implements SensorEventListener, SantapRepository.WeatherContextListener {
 
     private static final long UI_THROTTLE_MS = 120L;
-    private static final long LUX_THEME_DWELL_MS = 1500L;
 
     private SantapRepository repository;
 
     private TextView tvWeatherTitle;
     private TextView tvWeatherDetail;
     private TextView tvGpsValue;
+    private TextView tvGpsStatus;
     private TextView tvAccelValue;
     private TextView tvAccelStatus;
     private TextView tvLightValue;
@@ -55,8 +56,10 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
     private long lastAccelUiMs = 0L;
     private long lastLightUiMs = 0L;
     private long lastMagnetUiMs = 0L;
-    private int pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
-    private long pendingNightModeSinceMs = 0L;
+
+    private int lastAccelAccuracy = Integer.MIN_VALUE;
+    private int lastLightAccuracy = Integer.MIN_VALUE;
+    private int lastMagnetAccuracy = Integer.MIN_VALUE;
 
     @Nullable
     @Override
@@ -73,6 +76,7 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
         tvWeatherTitle = view.findViewById(R.id.tvSensorWeatherTitle);
         tvWeatherDetail = view.findViewById(R.id.tvSensorWeatherDetail);
         tvGpsValue = view.findViewById(R.id.tvGpsValue);
+        tvGpsStatus = view.findViewById(R.id.tvGpsStatus);
         tvAccelValue = view.findViewById(R.id.tvAccelValue);
         tvAccelStatus = view.findViewById(R.id.tvAccelStatus);
         tvLightValue = view.findViewById(R.id.tvLightValue);
@@ -80,7 +84,7 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
         tvMagnetValue = view.findViewById(R.id.tvMagnetValue);
         tvMagnetStatus = view.findViewById(R.id.tvMagnetStatus);
 
-        refreshHeaderAndGps();
+        bindWeatherAndLocationUi();
 
         sensorManager = (SensorManager) requireContext().getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager != null) {
@@ -120,20 +124,57 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
         }
     }
 
+    private void bindWeatherAndLocationUi() {
+        if (!isAdded() || repository == null) {
+            return;
+        }
+        if (tvWeatherTitle != null) {
+            tvWeatherTitle.setText(repository.getCurrentWeatherSummary() + " • " + repository.getCurrentDayNight());
+        }
+        if (tvWeatherDetail != null) {
+            tvWeatherDetail.setText(repository.getCurrentWeatherDetailText());
+        }
+        if (tvGpsValue != null) {
+            tvGpsValue.setText(String.format(Locale.US, "%.4f, %.4f",
+                    repository.getCurrentLat(), repository.getCurrentLon()));
+        }
+        if (tvGpsStatus != null) {
+            boolean hasPerm = hasLocationPermission();
+            boolean providerOn = repository.isCurrentGpsProviderEnabled();
+            tvGpsStatus.setText(SantapRepository.formatGpsStatusLabel(
+                    hasPerm,
+                    providerOn,
+                    repository.getCurrentLocationAccuracyMeters(),
+                    repository.getCurrentLocationSource()));
+            int colorRes = !hasPerm ? R.color.santap_danger
+                    : (providerOn ? R.color.score_high : R.color.score_medium);
+            tvGpsStatus.setTextColor(ContextCompat.getColor(requireContext(), colorRes));
+        }
+    }
+
+    private boolean hasLocationPermission() {
+        Context ctx = getContext();
+        if (ctx == null) {
+            return false;
+        }
+        return ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+                || ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onWeatherContextUpdated() {
+        bindWeatherAndLocationUi();
+    }
+
     @Override
     public void onResume() {
         super.onResume();
-        refreshHeaderAndGps();
         if (repository != null) {
-            repository.fetchLiveWeatherAsync(false, () -> {
-                Activity act = getActivity();
-                if (act == null) return;
-                act.runOnUiThread(() -> {
-                    if (isAdded() && getView() != null) {
-                        refreshHeaderAndGps();
-                    }
-                });
-            });
+            repository.addWeatherListener(this);
+            repository.refreshWeatherAsync(requireContext(), false);
+            bindWeatherAndLocationUi();
         }
         if (sensorManager == null) return;
         if (accelSensor != null) sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI);
@@ -144,7 +185,9 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
     @Override
     public void onPause() {
         super.onPause();
-        pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
+        if (repository != null) {
+            repository.removeWeatherListener(this);
+        }
         if (sensorManager != null) {
             sensorManager.unregisterListener(this);
         }
@@ -155,6 +198,9 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
         long now = SystemClock.uptimeMillis();
         int type = event.sensor.getType();
         if (type == Sensor.TYPE_ACCELEROMETER) {
+            if (lastAccelAccuracy != event.accuracy) {
+                applySensorAccuracy(type, event.accuracy);
+            }
             System.arraycopy(event.values, 0, accelData, 0, 3);
             hasAccel = true;
             if (now - lastAccelUiMs >= UI_THROTTLE_MS) {
@@ -165,39 +211,21 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
                 tvAccelValue.setText(String.format(Locale.getDefault(), "Δg: %.2f m/s² (%s)", deltaG, state));
             }
         } else if (type == Sensor.TYPE_LIGHT) {
+            if (lastLightAccuracy != event.accuracy) {
+                applySensorAccuracy(type, event.accuracy);
+            }
             float lux = event.values[0];
-            if (repository != null) {
-                repository.updateAmbientLux(lux);
-            }
-            String modeLabel;
-            int targetNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
-            if (lux < 10f) {
-                modeLabel = "Gelap (Dark Mode)";
-                targetNightMode = AppCompatDelegate.MODE_NIGHT_YES;
-            } else if (lux > 80f) {
-                modeLabel = "Terang (Light Mode)";
-                targetNightMode = AppCompatDelegate.MODE_NIGHT_NO;
-            } else {
-                modeLabel = "Redup (Deadband)";
-                pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
-            }
-
+            String modeLabel = (repository != null)
+                    ? repository.applyAmbientLightReading(requireContext(), lux)
+                    : "Aktif";
             if (now - lastLightUiMs >= UI_THROTTLE_MS) {
                 lastLightUiMs = now;
                 tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s", lux, modeLabel));
             }
-
-            if (targetNightMode != AppCompatDelegate.MODE_NIGHT_UNSPECIFIED
-                    && AppCompatDelegate.getDefaultNightMode() != targetNightMode) {
-                if (pendingNightMode != targetNightMode) {
-                    pendingNightMode = targetNightMode;
-                    pendingNightModeSinceMs = now;
-                } else if (now - pendingNightModeSinceMs >= LUX_THEME_DWELL_MS) {
-                    pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
-                    AppCompatDelegate.setDefaultNightMode(targetNightMode);
-                }
-            }
         } else if (type == Sensor.TYPE_MAGNETIC_FIELD) {
+            if (lastMagnetAccuracy != event.accuracy) {
+                applySensorAccuracy(type, event.accuracy);
+            }
             System.arraycopy(event.values, 0, magnetData, 0, 3);
             hasMagnet = true;
         }
@@ -222,6 +250,55 @@ public class SensorDashboardFragment extends Fragment implements SensorEventList
 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
-        // No-op
+        if (sensor != null) {
+            applySensorAccuracy(sensor.getType(), accuracy);
+        }
+    }
+
+    private void applySensorAccuracy(int sensorType, int accuracy) {
+        TextView targetView = null;
+        if (sensorType == Sensor.TYPE_ACCELEROMETER) {
+            lastAccelAccuracy = accuracy;
+            targetView = tvAccelStatus;
+        } else if (sensorType == Sensor.TYPE_LIGHT) {
+            lastLightAccuracy = accuracy;
+            targetView = tvLightStatus;
+        } else if (sensorType == Sensor.TYPE_MAGNETIC_FIELD) {
+            lastMagnetAccuracy = accuracy;
+            targetView = tvMagnetStatus;
+        }
+        if (targetView == null || !isAdded()) {
+            return;
+        }
+        targetView.setText(formatSensorAccuracyLabel(accuracy));
+        targetView.setTextColor(ContextCompat.getColor(requireContext(), getAccuracyColorRes(accuracy)));
+    }
+
+    public static String formatSensorAccuracyLabel(int accuracy) {
+        switch (accuracy) {
+            case SensorManager.SENSOR_STATUS_ACCURACY_HIGH:
+                return "● Aktif • Akurasi: Tinggi";
+            case SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM:
+                return "● Aktif • Akurasi: Sedang";
+            case SensorManager.SENSOR_STATUS_ACCURACY_LOW:
+                return "● Aktif • Akurasi: Rendah";
+            case SensorManager.SENSOR_STATUS_UNRELIABLE:
+            case SensorManager.SENSOR_STATUS_NO_CONTACT:
+                return "● Akurasi: Tidak Stabil";
+            default:
+                return "● Aktif / Siap";
+        }
+    }
+
+    private static int getAccuracyColorRes(int accuracy) {
+        switch (accuracy) {
+            case SensorManager.SENSOR_STATUS_ACCURACY_HIGH:
+            case SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM:
+                return R.color.score_high;
+            case SensorManager.SENSOR_STATUS_ACCURACY_LOW:
+                return R.color.score_medium;
+            default:
+                return R.color.santap_danger;
+        }
     }
 }

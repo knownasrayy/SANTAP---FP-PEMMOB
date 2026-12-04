@@ -1,8 +1,23 @@
 package com.santap.app.ui.main;
 
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.os.Bundle;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -16,13 +31,77 @@ import com.santap.app.ui.sensor.SensorDashboardFragment;
 
 public class MainActivity extends AppCompatActivity {
 
+    private static final long GPS_MIN_TIME_MS = 15_000L;
+    private static final float GPS_MIN_DISTANCE_M = 25f;
+    private static final double WEATHER_REFRESH_DISTANCE_M = 500.0;
+
     private BottomNavigationView bottomNavigation;
+    private SantapRepository repository;
+    private LocationManager locationManager;
+    private SensorManager sensorManager;
+    private Sensor lightSensor;
+    private boolean isLocationListenerActive = false;
+    private double lastWeatherLat = Double.NaN;
+    private double lastWeatherLon = Double.NaN;
+
+    private final SensorEventListener backgroundLightListener = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent event) {
+            if (event.sensor.getType() == Sensor.TYPE_LIGHT && repository != null) {
+                repository.applyAmbientLightReading(MainActivity.this, event.values[0]);
+            }
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) {
+            // No-op
+        }
+    };
+
+    private final ActivityResultLauncher<String[]> locationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                if (hasLocationPermission()) {
+                    startAutoInitLocationUpdates();
+                } else if (repository != null) {
+                    repository.updateGpsAvailability(false, "Izin GPS Ditolak");
+                }
+            });
+
+    private final LocationListener backgroundLocationListener = new LocationListener() {
+        @Override
+        public void onLocationChanged(@NonNull Location location) {
+            applyGpsLocation(location, "GPS Real-Time");
+        }
+
+        @Override
+        public void onProviderEnabled(@NonNull String provider) {
+            if (repository != null) {
+                repository.updateGpsAvailability(true, "GPS Aktif");
+            }
+        }
+
+        @Override
+        public void onProviderDisabled(@NonNull String provider) {
+            if (repository != null && !isAnyLocationProviderEnabled()) {
+                repository.updateGpsAvailability(false, "GPS Nonaktif");
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        repository = SantapRepository.getInstance();
+        repository.ensureWeatherCacheLoaded(this);
+        repository.restoreThemePreference(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         SantapRepository.getInstance().ensureAssetsSeedLoaded(this);
+
+        locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager != null) {
+            lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+        }
 
         bottomNavigation = findViewById(R.id.bottomNavigation);
         bottomNavigation.setOnItemSelectedListener(item -> {
@@ -48,6 +127,12 @@ public class MainActivity extends AppCompatActivity {
 
         if (savedInstanceState == null) {
             bottomNavigation.setSelectedItemId(R.id.nav_ai);
+            if (!hasLocationPermission()) {
+                locationPermissionLauncher.launch(new String[]{
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                });
+            }
         }
     }
 
@@ -60,10 +145,147 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (SantapRepository.getInstance().getPendingRoutePlace() != null && bottomNavigation != null) {
+        if (repository == null) {
+            repository = SantapRepository.getInstance();
+        }
+        repository.refreshWeatherAsync(this, false);
+        startAutoInitLocationUpdates();
+        if (sensorManager != null && lightSensor != null) {
+            sensorManager.registerListener(backgroundLightListener, lightSensor, SensorManager.SENSOR_DELAY_UI);
+        }
+
+        if (repository.getPendingRoutePlace() != null && bottomNavigation != null) {
             if (bottomNavigation.getSelectedItemId() != R.id.nav_map) {
                 bottomNavigation.setSelectedItemId(R.id.nav_map);
             }
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        stopAutoInitLocationUpdates();
+        if (sensorManager != null) {
+            sensorManager.unregisterListener(backgroundLightListener);
+        }
+    }
+
+    private boolean hasLocationPermission() {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+                || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean isAnyLocationProviderEnabled() {
+        if (locationManager == null) {
+            return false;
+        }
+        boolean gps = false;
+        boolean net = false;
+        try {
+            gps = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        } catch (Exception ignored) {
+        }
+        try {
+            net = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+        } catch (Exception ignored) {
+        }
+        return gps || net;
+    }
+
+    @SuppressLint("MissingPermission")
+    private void startAutoInitLocationUpdates() {
+        if (!hasLocationPermission() || locationManager == null) {
+            if (repository != null) {
+                repository.updateGpsAvailability(false, "Izin GPS Ditolak");
+            }
+            return;
+        }
+        boolean gpsEnabled = false;
+        boolean networkEnabled = false;
+        try {
+            gpsEnabled = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        } catch (Exception ignored) {
+        }
+        try {
+            networkEnabled = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+        } catch (Exception ignored) {
+        }
+
+        if (!gpsEnabled && !networkEnabled) {
+            repository.updateGpsAvailability(false, "GPS Nonaktif");
+            return;
+        }
+
+        Location lastKnown = getBestLastKnownLocation(gpsEnabled, networkEnabled);
+        if (lastKnown != null) {
+            applyGpsLocation(lastKnown, "Lokasi Terakhir");
+        }
+
+        if (!isLocationListenerActive) {
+            try {
+                if (gpsEnabled) {
+                    locationManager.requestLocationUpdates(
+                            LocationManager.GPS_PROVIDER, GPS_MIN_TIME_MS, GPS_MIN_DISTANCE_M,
+                            backgroundLocationListener);
+                }
+                if (networkEnabled) {
+                    locationManager.requestLocationUpdates(
+                            LocationManager.NETWORK_PROVIDER, GPS_MIN_TIME_MS, GPS_MIN_DISTANCE_M,
+                            backgroundLocationListener);
+                }
+                isLocationListenerActive = true;
+            } catch (SecurityException ignored) {
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private Location getBestLastKnownLocation(boolean gpsEnabled, boolean networkEnabled) {
+        Location gpsLoc = null;
+        Location netLoc = null;
+        try {
+            if (gpsEnabled) {
+                gpsLoc = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            }
+            if (networkEnabled) {
+                netLoc = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+            }
+        } catch (SecurityException ignored) {
+        }
+        if (gpsLoc != null && netLoc != null) {
+            return gpsLoc.getTime() >= netLoc.getTime() ? gpsLoc : netLoc;
+        }
+        return gpsLoc != null ? gpsLoc : netLoc;
+    }
+
+    private void stopAutoInitLocationUpdates() {
+        if (locationManager != null && isLocationListenerActive) {
+            locationManager.removeUpdates(backgroundLocationListener);
+            isLocationListenerActive = false;
+        }
+    }
+
+    private void applyGpsLocation(Location location, String sourceLabel) {
+        if (location == null || repository == null) {
+            return;
+        }
+        double lat = location.getLatitude();
+        double lon = location.getLongitude();
+        // Abaikan koordinat default emulator Google US (Mountain View)
+        if (lat > 15.0 && lon < -50.0) {
+            return;
+        }
+        float accuracy = location.hasAccuracy() ? location.getAccuracy() : -1f;
+        repository.updateLocation(lat, lon, accuracy, sourceLabel);
+
+        boolean movedFar = Double.isNaN(lastWeatherLat)
+                || SantapRepository.haversineMeters(lastWeatherLat, lastWeatherLon, lat, lon) >= WEATHER_REFRESH_DISTANCE_M;
+        if (movedFar) {
+            lastWeatherLat = lat;
+            lastWeatherLon = lon;
+            repository.refreshWeatherAsync(this, true);
         }
     }
 }

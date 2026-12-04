@@ -46,7 +46,8 @@ import java.util.Set;
  * Terintegrasi dengan SantapAiEngine (Hybrid Gemini API + Offline Lexicon Fallback),
  * 36 POI Seed Surabaya, preferensi awal SessionManager, dan riwayat otomatis ke Fitur 4.
  */
-public class MoodAnalysisFragment extends Fragment implements SensorEventListener {
+public class MoodAnalysisFragment extends Fragment
+        implements SensorEventListener, SantapRepository.WeatherContextListener {
 
     private static final float SHAKE_THRESHOLD_DELTA_G = 12.0f;
     private static final long SHAKE_DEBOUNCE_MS = 1000L;
@@ -295,8 +296,24 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
     }
 
     @Override
+    public void onWeatherContextUpdated() {
+        if (!isAdded()) {
+            return;
+        }
+        updateHeaderContext();
+        if (repository != null && adapter != null) {
+            repository.recalculateDistancesKeepingOrder();
+            adapter.notifyDataSetChanged();
+        }
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
+        if (repository != null) {
+            repository.addWeatherListener(this);
+            repository.refreshWeatherAsync(requireContext(), false);
+        }
         if (repository != null && adapter != null) {
             updateHeaderContext();
             repository.recalculateDistancesKeepingOrder();
@@ -321,6 +338,9 @@ public class MoodAnalysisFragment extends Fragment implements SensorEventListene
     @Override
     public void onPause() {
         super.onPause();
+        if (repository != null) {
+            repository.removeWeatherListener(this);
+        }
         if (sensorManager != null) {
             sensorManager.unregisterListener(this);
         }
