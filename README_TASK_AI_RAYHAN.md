@@ -31,7 +31,7 @@
 
 ### Tahap 2 — Hybrid LLM API, Logika Shake & Room Logging (`M2`: 1 Des 2026)
 - [x] Simpan API Key Gemini di `local.properties` (terlindung oleh `.gitignore`, siap diekspos via `BuildConfig.LLM_API_KEY` saat merge base Android Studio).
-- [x] Buat `LlmApiService.java` & `LlmRequestResponse.java` untuk mengirim prompt teks bebas ke **Gemini API (`gemini-flash-lite-latest`, backup `gemini-3.5-flash-lite`)** dengan *timeout* ketat (`<= 2.5 detik`, teruji live `1.84–2.28 detik`).
+- [x] Buat `LlmApiService.java` & `LlmRequestResponse.java` untuk mengirim prompt teks bebas ke **Gemini API (`gemini-flash-lite-latest`, backup `gemini-2.0-flash-lite`)** dengan *timeout* ketat (`<= 2.5 detik`, teruji live `1.84–2.28 detik`).
 - [x] Buat `HybridMoodAnalyzer.java` yang menjalankan orkestrasi:
   - [x] Emoji cepat $\to$ langsung `OfflineMoodLexicon` (`< 300 ms`).
   - [x] Teks bebas + internet aktif $\to$ panggil `LlmApiService` (output JSON murni, teruji `source=llm_api`).
@@ -53,13 +53,14 @@
   - [x] Metrik evaluasi asli: Emotion **5-Fold CV Macro-F1 `85,15%`** (Test Macro-F1 `84,32%`), FoodTemp/Atmosphere/Budget **Macro-F1 `100%`**.
   - [x] Diekspor ke `app/src/main/assets/santap_trained_model.json` (**152,6 KB**) + dijalankan pure Java 11 oleh `LocalTrainedMoodModel.java` (**`1,44 ms`**, paritas `0.000005` terhadap scikit-learn) dalam arsitektur **3-Tier Confidence-Based Hybrid AI** (hemat kuota Gemini API; Gemini hanya dipanggil bila *confidence* `< 0,65`).
   - [x] Grafik PPT tersimpan di `kaggle/outputs/confusion_matrix_emotion.png` & `kaggle/outputs/borapajo_comfort_food_eda.png`.
-- [ ] Push update integrasi branch `AI-RAYHAN` / `main` ke GitHub, lalu lakukan *smoke test* alur Fitur 1 secara *end-to-end* di 1 HP Android fisik (APK siap di `app/build/outputs/apk/debug/app-debug.apk`).
+- [x] Push update integrasi & perbaikan QA/QC ke branch `main` di GitHub (`03383b5`, sudah ter-merge bersih dengan `origin/SENSOR-NIMAH`; APK siap di `app/build/outputs/apk/debug/app-debug.apk`).
+- [ ] Lakukan *smoke test* alur Fitur 1–5 secara *end-to-end* di 2 HP Android fisik (HP demo utama + cadangan).
 
 ### Tahap 4 — QA, Uji Offline & Stress Test (`M4`: 3–6 Des 2026)
-- [ ] Uji skenario **Airplane Mode** (internet mati total): pastikan analisis mood & scoring tetap selesai dalam `< 300 ms` tanpa error.
-- [ ] Uji 10 variasi input (5 emoji mood + 5 kalimat curhat mahasiswa) untuk mengecek relevansi top-3 tempat makan dan naturalitas `ai_reason`.
-- [ ] Uji *Shake* berulang: pastikan tidak terjadi *double trigger* dalam jeda `1000 ms` dan UI tidak lag / *main-thread blocking*.
-- [ ] Uji kasus tepi (*edge cases*): input teks kosong, teks typo/slang, koordinat default Surabaya (`-7.2575, 112.7521`), serta daftar POI dengan `user_vibe_tags` tambahan dari Fitur 4.
+- [x] Uji skenario **Airplane Mode** (internet mati total): terverifikasi di JVM (`< 300 ms`, `OfflineCoreVerificationTest` `197 ms`) & emulator Android 17 tanpa crash.
+- [x] Uji kasus tepi (*edge cases*): **17/17 probe adversarial & edge-case lulus** (input teks kosong, simbol, typo/slang Surabaya, prompt injection, koordinat default Surabaya, dan boost `user_vibe_tags` dari Fitur 4).
+- [x] Audit QA/QC mendalam & perbaikan 12 defect (`P0`–`P3`), termasuk persistensi lokal lintas *cold-kill* (`SantapLocalPersistence`), live Open-Meteo, HTTPS-only, & **11/11** gerbang otomatis `.agents/skills/android-qa-testing/scripts/run-santap-qa.ps1 -BuildApk` **PASS**.
+- [ ] Uji **10 variasi input** (5 emoji mood + 5 kalimat curhat mahasiswa) & **Shake fisik** berulang langsung di 2 HP Android fisik (verifikasi sensitivitas `> 12 m/s²`, *debounce* `1000 ms`, Ambient Light nyata, & Kompas 360°).
 
 ### Tahap 5 — Persiapan Demo & Pertahanan Q&A (`M5`: 7–9 Des 2026)
 - [ ] Pastikan build APK `v1.0-demo` (7 Des) bebas error dengan API key valid di perangkat demo.
