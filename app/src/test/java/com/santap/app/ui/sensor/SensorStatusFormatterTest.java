@@ -66,16 +66,33 @@ public class SensorStatusFormatterTest {
     }
 
     @Test
-    public void manualOverrideAndGpsLabel_workForMapPanAndFusedGps() {
-        SantapRepository repo = SantapRepository.getInstance();
-        repo.updateLocation(-7.2654, 112.7425, -1f, "Geser Peta");
-        assertTrue(repo.isManualLocationOverride());
-        assertEquals(-7.2654, repo.getCurrentLat(), 0.0001);
-        assertEquals(112.7425, repo.getCurrentLon(), 0.0001);
-        assertEquals("● Aktif (Geser Peta)",
-                SantapRepository.formatGpsStatusLabel(true, true, -1f, repo.getCurrentLocationSource()));
+    public void manualOverrideAndAccurateGpsFilter_rejectCoarseJumpsAndJitter() {
+        long now = System.currentTimeMillis();
+        // Tolak koordinat default emulator US
+        assertFalse(SantapRepository.isAcceptableLocationCandidate(
+                37.422, -122.084, 5f, now, -7.2820, 112.7944, 10f, now - 1000L, true));
 
-        repo.updateLocation(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, 8f, "Fused GPS");
+        // Tolak lompatan kasar cell-tower (akurasi 600m) saat fix GPS aktif akurat (10m)
+        assertFalse(SantapRepository.isAcceptableLocationCandidate(
+                -7.2650, 112.7400, 600f, now, -7.2820, 112.7944, 10f, now - 5000L, true));
+
+        // Tolak micro-jitter (< 12m) saat diam dengan akurasi tidak membaik signifikan
+        assertFalse(SantapRepository.isAcceptableLocationCandidate(
+                -7.28203, 112.79442, 12f, now, -7.28200, 112.79440, 10f, now - 5000L, true));
+
+        // Terima jika akurasi meningkat signifikan (60m -> 8m)
+        assertTrue(SantapRepository.isAcceptableLocationCandidate(
+                -7.2823, 112.7947, 8f, now, -7.2820, 112.7944, 60f, now - 5000L, true));
+
+        SantapRepository repo = SantapRepository.getInstance();
+        repo.updateLocation(-7.2654, 112.7425, -1f, "Lokasi Saya (Manual)");
+        assertTrue(repo.isManualLocationOverride());
+        assertFalse(repo.updateGpsFixIfBetter(-7.2800, 112.7900, 6f, now + 5000L, "Fused GPS"));
+        assertEquals(-7.2654, repo.getCurrentLat(), 0.0001);
+
+        repo.setManualLocationOverride(false);
+        assertTrue(repo.updateGpsFixIfBetter(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, 8f, now + 10000L, "Fused GPS"));
         assertFalse(repo.isManualLocationOverride());
+        assertEquals(8f, repo.getCurrentLocationAccuracyMeters(), 0.01f);
     }
 }

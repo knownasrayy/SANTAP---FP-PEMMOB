@@ -102,6 +102,8 @@ public class SantapRepository {
     private double currentLat = DEFAULT_LAT;
     private double currentLon = DEFAULT_LON;
     private float currentLocationAccuracyMeters = -1f;
+    private long currentLocationTimestampMs = 0L;
+    private boolean hasRealLocationFix = false;
     private String currentLocationSource = "Default Surabaya";
     private boolean currentGpsProviderEnabled = true;
     private float currentTempC = 26.0f;
@@ -666,18 +668,101 @@ public class SantapRepository {
     }
 
     public void updateLocation(double lat, double lon, float accuracyMeters, String sourceLabel) {
+        updateLocation(lat, lon, accuracyMeters, System.currentTimeMillis(), sourceLabel);
+    }
+
+    public synchronized void updateLocation(double lat, double lon, float accuracyMeters, long fixTimeMs, String sourceLabel) {
         this.currentLat = lat;
         this.currentLon = lon;
         this.currentLocationAccuracyMeters = accuracyMeters;
+        this.currentLocationTimestampMs = fixTimeMs > 0L ? fixTimeMs : System.currentTimeMillis();
         if (sourceLabel != null && !sourceLabel.trim().isEmpty()) {
             this.currentLocationSource = sourceLabel.trim();
         }
-        this.manualLocationOverride = "Geser Peta".equals(this.currentLocationSource)
-                || "Mode Kampus ITS".equals(this.currentLocationSource)
+        this.manualLocationOverride = "Mode Kampus ITS".equals(this.currentLocationSource)
                 || "Lokasi Saya (Manual)".equals(this.currentLocationSource);
+        this.hasRealLocationFix = this.manualLocationOverride
+                || accuracyMeters >= 0f
+                || "Fused GPS".equals(this.currentLocationSource)
+                || "GPS Real-Time".equals(this.currentLocationSource)
+                || "Lokasi Terakhir".equals(this.currentLocationSource);
         this.currentGpsProviderEnabled = true;
         recalculateDistancesKeepingOrder();
         notifyWeatherListeners();
+    }
+
+    /**
+     * Memperbarui koordinat GPS hanya jika kandidat lokasi valid, akurat, dan tidak menyebabkan
+     * lompatan kasar dari network/cell-tower atau jitter mikro saat diam.
+     */
+    public synchronized boolean updateGpsFixIfBetter(double lat, double lon, float accuracyMeters,
+                                                     long fixTimeMs, String sourceLabel) {
+        if (manualLocationOverride) {
+            return false;
+        }
+        long candidateTime = fixTimeMs > 0L ? fixTimeMs : System.currentTimeMillis();
+        if (!isAcceptableLocationCandidate(
+                lat, lon, accuracyMeters, candidateTime,
+                currentLat, currentLon, currentLocationAccuracyMeters, currentLocationTimestampMs,
+                hasRealLocationFix)) {
+            return false;
+        }
+        updateLocation(lat, lon, accuracyMeters, candidateTime, sourceLabel);
+        return true;
+    }
+
+    public static boolean isAcceptableLocationCandidate(
+            double candidateLat, double candidateLon, float candidateAccuracyM, long candidateTimeMs,
+            double activeLat, double activeLon, float activeAccuracyM, long activeTimeMs, boolean hasRealFix) {
+        if (Double.isNaN(candidateLat) || Double.isNaN(candidateLon)
+                || (candidateLat == 0.0 && candidateLon == 0.0)
+                || Math.abs(candidateLat) > 90.0 || Math.abs(candidateLon) > 180.0) {
+            return false;
+        }
+        // Abaikan koordinat default emulator Google US (Mountain View)
+        if (candidateLat > 15.0 && candidateLon < -50.0) {
+            return false;
+        }
+        // Tolak fix sangat kasar (> 200 m) jika akurasi tersedia
+        if (candidateAccuracyM > 200f && hasRealFix) {
+            return false;
+        }
+        if (!hasRealFix) {
+            return candidateAccuracyM < 0f || candidateAccuracyM <= 500f;
+        }
+
+        long timeDeltaMs = candidateTimeMs - activeTimeMs;
+        // Abaikan cached fix yang jauh lebih lama (> 60 detik lebih tua) dari fix aktif
+        if (timeDeltaMs < -60_000L) {
+            return false;
+        }
+
+        double distMeters = haversineMeters(activeLat, activeLon, candidateLat, candidateLon);
+        if (candidateAccuracyM > 0f && activeAccuracyM > 0f) {
+            // Abaikan jitter kecil saat perangkat diam kecuali akurasi membaik signifikan
+            double jitterRadiusM = Math.max(12.0, activeAccuracyM * 0.5);
+            if (distMeters < jitterRadiusM && candidateAccuracyM >= activeAccuracyM - 2f) {
+                return false;
+            }
+            // Terima jika akurasi jauh lebih baik dan relatif baru
+            if (candidateAccuracyM <= activeAccuracyM * 0.7f && timeDeltaMs >= -30_000L) {
+                return true;
+            }
+            // Tolak lompatan ke lokasi baru dari sinyal jauh lebih kasar (cell tower / IP)
+            if (candidateAccuracyM > Math.max(activeAccuracyM * 2.0f, activeAccuracyM + 40f)
+                    && timeDeltaMs < 180_000L) {
+                return false;
+            }
+        } else if (candidateAccuracyM < 0f && activeAccuracyM > 0f) {
+            // Jangan pernah menimpa fix GPS berakurasi terukur dengan sumber tanpa akurasi
+            return false;
+        }
+
+        return distMeters >= 12.0 || (candidateAccuracyM > 0f && activeAccuracyM < 0f);
+    }
+
+    public boolean hasRealGpsFix() {
+        return hasRealLocationFix;
     }
 
     public boolean isManualLocationOverride() {

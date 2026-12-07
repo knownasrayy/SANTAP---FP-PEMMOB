@@ -12,6 +12,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 
@@ -22,6 +23,13 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.gms.location.CurrentLocationRequest;
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationCallback;
+import com.google.android.gms.location.LocationRequest;
+import com.google.android.gms.location.LocationResult;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.santap.app.R;
 import com.santap.app.data.SantapRepository;
@@ -33,18 +41,31 @@ import com.santap.app.ui.sensor.SensorDashboardFragment;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final long GPS_MIN_TIME_MS = 15_000L;
-    private static final float GPS_MIN_DISTANCE_M = 25f;
+    private static final long GPS_MIN_TIME_MS = 10_000L;
+    private static final long GPS_FASTEST_TIME_MS = 5_000L;
+    private static final float GPS_MIN_DISTANCE_M = 15f;
     private static final double WEATHER_REFRESH_DISTANCE_M = 500.0;
 
     private BottomNavigationView bottomNavigation;
     private SantapRepository repository;
     private LocationManager locationManager;
+    private FusedLocationProviderClient fusedLocationClient;
     private SensorManager sensorManager;
     private Sensor lightSensor;
     private boolean isLocationListenerActive = false;
+    private boolean isFusedCallbackActive = false;
     private double lastWeatherLat = Double.NaN;
     private double lastWeatherLon = Double.NaN;
+
+    private final LocationCallback fusedLocationCallback = new LocationCallback() {
+        @Override
+        public void onLocationResult(@NonNull LocationResult locationResult) {
+            Location best = locationResult.getLastLocation();
+            if (best != null) {
+                applyGpsLocation(best, "Fused GPS");
+            }
+        }
+    };
 
     private final SensorEventListener backgroundLightListener = new SensorEventListener() {
         @Override
@@ -100,6 +121,7 @@ public class MainActivity extends AppCompatActivity {
         SantapRepository.getInstance().ensureAssetsSeedLoaded(this);
 
         locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager != null) {
             lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
@@ -285,11 +307,50 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        Location lastKnown = getBestLastKnownLocation(gpsEnabled, networkEnabled);
-        if (lastKnown != null) {
-            applyGpsLocation(lastKnown, "Lokasi Terakhir");
+        if (!repository.isManualLocationOverride()) {
+            if (fusedLocationClient != null) {
+                CurrentLocationRequest currentReq = new CurrentLocationRequest.Builder()
+                        .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                        .setMaxUpdateAgeMillis(15_000L)
+                        .setDurationMillis(8_000L)
+                        .build();
+                fusedLocationClient.getCurrentLocation(currentReq, null)
+                        .addOnSuccessListener(location -> {
+                            if (location != null) {
+                                applyGpsLocation(location, "Fused GPS");
+                            }
+                        });
+                fusedLocationClient.getLastLocation()
+                        .addOnSuccessListener(location -> {
+                            if (location != null) {
+                                applyGpsLocation(location, "Lokasi Terakhir");
+                            }
+                        });
+            }
+            Location lastKnown = getBestLastKnownLocation(gpsEnabled, networkEnabled);
+            if (lastKnown != null) {
+                applyGpsLocation(lastKnown, "Lokasi Terakhir");
+            }
         }
 
+        final boolean finalGpsEnabled = gpsEnabled;
+        final boolean finalNetworkEnabled = networkEnabled;
+        if (fusedLocationClient != null && !isFusedCallbackActive) {
+            LocationRequest fusedReq = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, GPS_MIN_TIME_MS)
+                    .setMinUpdateIntervalMillis(GPS_FASTEST_TIME_MS)
+                    .setMinUpdateDistanceMeters(GPS_MIN_DISTANCE_M)
+                    .setWaitForAccurateLocation(true)
+                    .build();
+            fusedLocationClient.requestLocationUpdates(fusedReq, fusedLocationCallback, Looper.getMainLooper())
+                    .addOnSuccessListener(unused -> isFusedCallbackActive = true)
+                    .addOnFailureListener(e -> startLegacyLocationUpdates(finalGpsEnabled, finalNetworkEnabled));
+        } else if (fusedLocationClient == null) {
+            startLegacyLocationUpdates(finalGpsEnabled, finalNetworkEnabled);
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private void startLegacyLocationUpdates(boolean gpsEnabled, boolean networkEnabled) {
         if (!isLocationListenerActive) {
             if (gpsEnabled) {
                 try {
@@ -332,6 +393,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void stopAutoInitLocationUpdates() {
+        if (fusedLocationClient != null && isFusedCallbackActive) {
+            fusedLocationClient.removeLocationUpdates(fusedLocationCallback);
+            isFusedCallbackActive = false;
+        }
         if (locationManager != null && isLocationListenerActive) {
             locationManager.removeUpdates(backgroundLocationListener);
             isLocationListenerActive = false;
@@ -344,12 +409,12 @@ public class MainActivity extends AppCompatActivity {
         }
         double lat = location.getLatitude();
         double lon = location.getLongitude();
-        // Abaikan koordinat default emulator Google US (Mountain View)
-        if (lat > 15.0 && lon < -50.0) {
+        float accuracy = location.hasAccuracy() ? location.getAccuracy() : -1f;
+        long fixTimeMs = location.getTime() > 0L ? location.getTime() : System.currentTimeMillis();
+        boolean updated = repository.updateGpsFixIfBetter(lat, lon, accuracy, fixTimeMs, sourceLabel);
+        if (!updated) {
             return;
         }
-        float accuracy = location.hasAccuracy() ? location.getAccuracy() : -1f;
-        repository.updateLocation(lat, lon, accuracy, sourceLabel);
 
         boolean movedFar = Double.isNaN(lastWeatherLat)
                 || SantapRepository.haversineMeters(lastWeatherLat, lastWeatherLon, lat, lon) >= WEATHER_REFRESH_DISTANCE_M;
