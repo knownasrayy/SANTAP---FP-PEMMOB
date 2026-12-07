@@ -95,9 +95,11 @@ public class LlmApiService {
     private LlmRequestResponse.MoodLlmResult executePost(String endpoint, String requestBody, int requestTimeoutMs) throws IOException {
         HttpURLConnection conn = (HttpURLConnection) new URL(endpoint).openConnection();
         try {
+            int connectTimeoutMs = Math.min(900, Math.max(400, requestTimeoutMs / 3));
+            int readTimeoutMs = Math.max(600, requestTimeoutMs - connectTimeoutMs);
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(requestTimeoutMs);
-            conn.setReadTimeout(requestTimeoutMs);
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
 

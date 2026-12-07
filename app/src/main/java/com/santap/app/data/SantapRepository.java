@@ -396,17 +396,20 @@ public class SantapRepository {
             AiAnalysisCallback callback
     ) {
         userHasAnalyzedManually = true;
-        if (selectedMood != null && !selectedMood.trim().isEmpty()) {
+        boolean hasPromptText = promptText != null && !promptText.trim().isEmpty();
+        if (!hasPromptText && selectedMood != null && !selectedMood.trim().isEmpty()) {
             activeMood = selectedMood.trim();
         }
         MoodAnalysisInput input = buildContextInput(selectedMood, promptText, initialFoodPref);
         List<Place> snapshot = getCulinaryPlacesSnapshot();
 
         aiEngine.analyzeAndRankAsync(DEFAULT_LOCAL_USER_ID, input, snapshot, isOnline, result -> {
-            if ((selectedMood == null || selectedMood.trim().isEmpty())
-                    && result != null && result.intent != null && result.intent.detectedEmotion != null
-                    && !result.intent.detectedEmotion.trim().isEmpty()) {
+            if (result != null && result.intent != null && result.intent.detectedEmotion != null
+                    && !result.intent.detectedEmotion.trim().isEmpty()
+                    && (hasPromptText || selectedMood == null || selectedMood.trim().isEmpty())) {
                 activeMood = capitalize(result.intent.detectedEmotion.trim());
+            } else if (selectedMood != null && !selectedMood.trim().isEmpty()) {
+                activeMood = selectedMood.trim();
             }
             applyScoredResultsToRepository(result.scoredPlaces);
             appendHistoryFromResult(selectedMood, promptText, result);

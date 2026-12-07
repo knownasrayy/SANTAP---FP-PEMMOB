@@ -242,12 +242,36 @@ public class ContextFusionScorer {
             String lowerName = place.name != null ? place.name.toLowerCase(Locale.ROOT) : "";
             boolean wantsCafe = false;
             boolean wantsNugas = false;
+            boolean wantsHotSoup = false;
+            boolean wantsWarm = false;
+            boolean wantsColdFresh = false;
+            boolean wantsSweet = false;
+            boolean wantsSpicy = false;
+            boolean wantsAc = false;
             for (String kw : intent.extraKeywords) {
                 if ("kafe".equals(kw) || "kopi".equals(kw)) {
                     wantsCafe = true;
                 }
                 if ("nugas".equals(kw)) {
                     wantsNugas = true;
+                }
+                if ("ac".equals(kw)) {
+                    wantsAc = true;
+                }
+                if ("kuah".equals(kw)) {
+                    wantsHotSoup = true;
+                }
+                if ("hangat".equals(kw)) {
+                    wantsWarm = true;
+                }
+                if ("segar".equals(kw)) {
+                    wantsColdFresh = true;
+                }
+                if ("manis".equals(kw)) {
+                    wantsSweet = true;
+                }
+                if ("pedas".equals(kw)) {
+                    wantsSpicy = true;
                 }
                 if (placeTags.contains(kw) || lowerCat.contains(kw) || lowerName.contains(kw)) {
                     keywordBonus += 5;
@@ -262,6 +286,39 @@ public class ContextFusionScorer {
             if (wantsNugas) {
                 boolean isStudyFriendly = placeTags.contains("nugas") || (place.hasAc && isCafeLike);
                 score += isStudyFriendly ? 10.0f : -10.0f;
+            }
+            if (wantsAc && !place.hasAc) {
+                score -= 18.0f;
+            }
+            // Hormati permintaan suhu/rasa eksplisit di prompt bahkan saat cuaca luar berlawanan (misal panas 34C tapi minta kuah hangat)
+            if (wantsHotSoup) {
+                if ("hot_soup".equals(place.foodTemp)) {
+                    score += 14.0f;
+                } else if ("cold_fresh".equals(place.foodTemp)) {
+                    score -= 28.0f;
+                } else {
+                    score -= 10.0f;
+                }
+            } else if (wantsWarm) {
+                if ("warm".equals(place.foodTemp) || "hot_soup".equals(place.foodTemp)) {
+                    score += 12.0f;
+                } else if ("cold_fresh".equals(place.foodTemp)) {
+                    score -= 24.0f;
+                }
+            }
+            if (wantsColdFresh || wantsSweet) {
+                boolean isDessertOrCold = "cold_fresh".equals(place.foodTemp)
+                        || lowerName.contains("mixue") || lowerName.contains("gelato")
+                        || lowerName.contains("ice") || lowerName.contains("zangrandi")
+                        || lowerName.contains("es ");
+                score += isDessertOrCold ? 14.0f : -18.0f;
+            }
+            if (wantsSpicy) {
+                boolean isSpicyPlace = lowerName.contains("penyet") || lowerName.contains("sambel")
+                        || lowerName.contains("sambal") || lowerName.contains("geprek")
+                        || lowerName.contains("gacoan") || lowerName.contains("rawon")
+                        || lowerName.contains("bebek") || lowerName.contains("padang");
+                score += isSpicyPlace ? 14.0f : -16.0f;
             }
         }
 

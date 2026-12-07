@@ -99,7 +99,10 @@ public class HybridMoodAnalyzer {
             if (routingMode == RoutingMode.LOCAL_ML_ONLY
                     || (routingMode == RoutingMode.AUTO_SMART && confidentEnough)
                     || !canCallGemini) {
-                return mlModel.toParsedMoodIntent(mlPred, input, offlineRef.extraKeywords);
+                return reconcileExplicitTextHints(
+                        mlModel.toParsedMoodIntent(mlPred, input, offlineRef.extraKeywords),
+                        offlineRef
+                );
             }
         }
 
@@ -111,15 +114,18 @@ public class HybridMoodAnalyzer {
                 if (input.filterMaxPriceTier >= 1 && input.filterMaxPriceTier <= 3) {
                     maxPrice = Math.min(maxPrice, input.filterMaxPriceTier);
                 }
-                return new ParsedMoodIntent(
-                        llmResult.emotion,
-                        llmResult.foodTemp,
-                        llmResult.atmosphere,
-                        maxPrice,
-                        ParsedMoodIntent.SOURCE_LLM_API,
-                        1.0f,
-                        llmResult.reasonHint,
-                        offlineRef.extraKeywords
+                return reconcileExplicitTextHints(
+                        new ParsedMoodIntent(
+                                llmResult.emotion,
+                                llmResult.foodTemp,
+                                llmResult.atmosphere,
+                                maxPrice,
+                                ParsedMoodIntent.SOURCE_LLM_API,
+                                1.0f,
+                                llmResult.reasonHint,
+                                offlineRef.extraKeywords
+                        ),
+                        offlineRef
                 );
             } catch (IOException | RuntimeException ignoredFallback) {
                 // Lanjut ke Tier 3 Fallback di bawah tanpa crash
@@ -128,8 +134,49 @@ public class HybridMoodAnalyzer {
 
         // Tier 3: Fallback aman: utamakan model ML lokal jika ada kata yang dikenali, selain itu OfflineMoodLexicon
         if (mlPred != null && mlPred.matchedVocabTerms > 0) {
-            return mlModel.toParsedMoodIntent(mlPred, input, offlineRef.extraKeywords);
+            return reconcileExplicitTextHints(
+                    mlModel.toParsedMoodIntent(mlPred, input, offlineRef.extraKeywords),
+                    offlineRef
+            );
         }
         return offlineRef;
+    }
+
+    /**
+     * Memastikan permintaan suhu/budget eksplisit dari teks bebas (misal "manis dingin", "kuah hangat",
+     * "murah/akhir bulan") tidak tertimpa oleh bias kelas umum model ML atau LLM.
+     */
+    private ParsedMoodIntent reconcileExplicitTextHints(ParsedMoodIntent primary, ParsedMoodIntent offlineRef) {
+        if (primary == null || offlineRef == null || offlineRef.extraKeywords == null) {
+            return primary;
+        }
+        String foodTemp = primary.preferredFoodTemp;
+        int maxPrice = primary.maxPriceTier;
+
+        if (offlineRef.extraKeywords.contains("segar") && "cold_fresh".equals(offlineRef.preferredFoodTemp)) {
+            foodTemp = "cold_fresh";
+        } else if (offlineRef.extraKeywords.contains("kuah") && "hot_soup".equals(offlineRef.preferredFoodTemp)) {
+            foodTemp = "hot_soup";
+        } else if (offlineRef.extraKeywords.contains("hangat") && "neutral".equals(foodTemp)) {
+            foodTemp = "warm";
+        }
+
+        if (offlineRef.extraKeywords.contains("hemat")) {
+            maxPrice = Math.min(maxPrice, 1);
+        }
+
+        if (foodTemp.equals(primary.preferredFoodTemp) && maxPrice == primary.maxPriceTier) {
+            return primary;
+        }
+        return new ParsedMoodIntent(
+                primary.detectedEmotion,
+                foodTemp,
+                primary.preferredAtmosphere,
+                maxPrice,
+                primary.analysisSource,
+                primary.confidence,
+                primary.reasonHint,
+                primary.extraKeywords
+        );
     }
 }

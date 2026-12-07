@@ -338,6 +338,8 @@ public class MoodAnalysisFragment extends Fragment
                 if (btnSendPrompt != null) {
                     btnSendPrompt.setEnabled(true);
                 }
+                selectedMood = repository.getActiveMood();
+                syncMoodVisualTheme();
                 updateHeaderContext();
                 List<Place> updated = repository.getCulinaryPlacesSnapshot();
                 updatePoiCountBadge(updated.size());

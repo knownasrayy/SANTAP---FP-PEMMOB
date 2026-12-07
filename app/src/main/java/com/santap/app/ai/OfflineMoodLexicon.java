@@ -50,13 +50,14 @@ public class OfflineMoodLexicon {
     }
 
     private static final List<String> HOT_SOUP_KEYWORDS = Arrays.asList(
-            "kuah", "berkuah", "bakso", "soto", "rawon", "ramen", "mie ayam", "bakmi",
-            "sop", "sup", "bubur", "hangat", "anget", "kedinginan", "cuaca dingin"
+            "kuah", "berkuah", "kuah hangat", "bakso", "soto", "rawon", "ramen", "mie ayam", "bakmi",
+            "sop", "sup", "bubur", "anget", "kedinginan", "cuaca dingin"
     );
 
     private static final List<String> WARM_FOOD_KEYWORDS = Arrays.asList(
             "nasi goreng", "penyetan", "geprek", "bebek", "padang", "sate", "warteg",
-            "nasi", "ayam", "hangat", "comfort food", "makan berat", "pedas", "sambel"
+            "nasi", "ayam", "hangat", "makanan hangat", "comfort food", "makan berat",
+            "pedas", "pedes", "sambel", "sambal", "sego sambel"
     );
 
     private static final List<String> COLD_FRESH_KEYWORDS = Arrays.asList(
@@ -163,7 +164,6 @@ public class OfflineMoodLexicon {
                 keywords.add("ac");
             } else if (containsAny(text, INDOOR_COZY_KEYWORDS)) {
                 atmosphere = "indoor_cozy";
-                keywords.add("nugas");
             }
 
             // Ekstrak kata kunci spesifik tambahan (termasuk tubes/deadline/wifi/cafe -> BUG-SANTAP-020)
@@ -173,7 +173,7 @@ public class OfflineMoodLexicon {
                     atmosphere = "indoor_cozy";
                 }
             }
-            if (containsAny(text, Arrays.asList("pedas", "sambel", "geprek"))) {
+            if (containsAny(text, Arrays.asList("pedas", "pedes", "sambel", "sambal", "geprek", "penyet", "penyetan"))) {
                 keywords.add("pedas");
             }
             if (containsAny(text, Arrays.asList("kopi", "ngopi", "kafe", "cafe", "wifi", "wfc"))) {
