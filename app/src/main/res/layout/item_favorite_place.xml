@@ -21,6 +21,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -28,6 +29,8 @@
                     android:id="@+id/tvFavName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
                     android:text="Bakmi &amp; Soto Hangat Cak Har"
                     android:textColor="@color/santap_text_primary"
                     android:textSize="16sp"
@@ -40,13 +43,13 @@
                     android:layout_marginTop="4dp"
                     android:text="Bakmi Kuah • Jl. Arif Rahman Hakim"
                     android:textColor="@color/santap_text_muted"
-                    android:textSize="12.5sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <ImageButton
                 android:id="@+id/btnRemoveFav"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Hapus Favorit"
                 android:src="@drawable/ic_delete"
@@ -60,7 +63,8 @@
             android:layout_marginTop="8dp"
             android:text="Tag Suasana: Cozy • Cocok Hujan"
             android:textColor="@color/santap_primary"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAddVibeTag"
@@ -70,7 +74,9 @@
             android:layout_marginTop="8dp"
             android:text="+ Beri Tag Suasana"
             android:textAllCaps="false"
+            android:textColor="@color/santap_primary"
             android:textSize="12sp"
+            android:textStyle="bold"
             app:backgroundTint="@color/santap_primary_soft"
             app:cornerRadius="50dp" />
 

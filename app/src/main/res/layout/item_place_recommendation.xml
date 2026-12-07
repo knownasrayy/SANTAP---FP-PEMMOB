@@ -23,6 +23,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -30,6 +31,8 @@
                     android:id="@+id/tvPlaceName"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
                     android:text="Bakmi &amp; Soto Hangat Cak Har"
                     android:textColor="@color/santap_text_primary"
                     android:textSize="16sp"
@@ -40,6 +43,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
+                    android:fontFeatureSettings="tnum"
                     android:text="Bakmi Kuah • 280 m • Hemat"
                     android:textColor="@color/santap_text_muted"
                     android:textSize="13sp" />
@@ -58,6 +62,7 @@
                     android:id="@+id/tvScoreBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="6dp"
                     android:text="92%"
@@ -71,15 +76,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:background="@color/santap_surface_variant"
+            android:background="@drawable/bg_reason_box"
             android:orientation="horizontal"
             android:padding="12dp">
 
             <ImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
-                android:layout_marginTop="1dp"
-                android:contentDescription="AI Reason"
+                android:layout_marginTop="2dp"
+                android:importantForAccessibility="no"
                 android:src="@drawable/ic_auto_awesome"
                 app:tint="@color/santap_primary" />
 
@@ -89,9 +94,12 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
+                android:ellipsize="end"
+                android:lineSpacingMultiplier="1.35"
+                android:maxLines="4"
                 android:text="Alasan AI: Cocok dengan cuaca hujan ringan &amp; mood butuh yang berkuah hangat."
                 android:textColor="@color/santap_text_primary"
-                android:textSize="12.5sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
     </LinearLayout>

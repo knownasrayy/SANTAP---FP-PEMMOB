@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.santap.app.R;
 import com.santap.app.data.SantapRepository;
 import com.santap.app.data.SessionManager;
+import com.santap.app.ui.common.SantapMotion;
 import com.santap.app.ui.main.MainActivity;
 
 public class SplashActivity extends AppCompatActivity {
@@ -21,6 +22,7 @@ public class SplashActivity extends AppCompatActivity {
         SantapRepository.getInstance().restoreThemePreference(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
+        SantapMotion.animateHeroEntrance(findViewById(R.id.centerBrand), 40L);
 
         SessionManager sessionManager = new SessionManager(this);
         navigateRunnable = () -> {

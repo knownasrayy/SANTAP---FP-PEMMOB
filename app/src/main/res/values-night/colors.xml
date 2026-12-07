@@ -1,22 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Warm Culinary Palette (Dark Mode) -->
-    <color name="santap_primary">#FF7043</color>
+    <!-- Warm Culinary Semantic Palette (Dark Mode - WCAG AA >= 4.5:1) -->
+    <color name="santap_primary">#D84A0A</color>
+    <color name="santap_primary_deep">#8F2D06</color>
+    <color name="santap_primary_glow">#F27B3B</color>
     <color name="santap_on_primary">#FFFFFF</color>
-    <color name="santap_primary_soft">#3E2723</color>
-    <color name="santap_background">#1C1917</color>
-    <color name="santap_surface">#292524</color>
-    <color name="santap_surface_variant">#36302E</color>
-    <color name="santap_text_primary">#FAFAF9</color>
-    <color name="santap_text_muted">#A8A29E</color>
-    <color name="santap_border">#44403C</color>
+    <color name="santap_on_primary_muted">#FBE0CF</color>
+    <color name="santap_primary_soft">#36231B</color>
+    <color name="santap_background">#141210</color>
+    <color name="santap_surface">#1F1C19</color>
+    <color name="santap_surface_variant">#2B2622</color>
+    <color name="santap_text_primary">#F7F3EE</color>
+    <color name="santap_text_muted">#B2A89F</color>
+    <color name="santap_border">#3B342E</color>
 
-    <!-- AI Score Badges & Map Pins -->
-    <color name="score_high">#43A047</color>
-    <color name="score_medium">#FBBF24</color>
-    <color name="score_low">#9CA3AF</color>
+    <!-- AI Score Badges & Map Pins (Dark Contrast Safe) -->
+    <color name="score_high">#2E8B4D</color>
+    <color name="score_high_soft">#1C3325</color>
+    <color name="score_medium">#D97706</color>
+    <color name="score_medium_soft">#382813</color>
+    <color name="score_low">#7B8494</color>
+    <color name="score_low_soft">#2B2927</color>
 
     <!-- Danger / Logout / Delete -->
-    <color name="santap_danger">#EF4444</color>
+    <color name="santap_danger">#DC2626</color>
+    <color name="santap_danger_soft">#381B1B</color>
     <color name="santap_white">#FFFFFF</color>
+    <color name="santap_scrim_light">#22FFFFFF</color>
 </resources>

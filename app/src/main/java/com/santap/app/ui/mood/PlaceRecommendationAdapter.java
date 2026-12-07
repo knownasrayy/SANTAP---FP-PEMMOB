@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.card.MaterialCardView;
 import com.santap.app.R;
 import com.santap.app.data.model.Place;
+import com.santap.app.ui.common.SantapMotion;
 
 import java.util.List;
 
@@ -23,6 +24,7 @@ public class PlaceRecommendationAdapter extends RecyclerView.Adapter<PlaceRecomm
 
     private final List<Place> items;
     private final OnPlaceClickListener listener;
+    private int lastAnimatedPosition = -1;
 
     public PlaceRecommendationAdapter(List<Place> items, OnPlaceClickListener listener) {
         this.items = items != null ? new java.util.ArrayList<>(items) : new java.util.ArrayList<>();
@@ -34,6 +36,7 @@ public class PlaceRecommendationAdapter extends RecyclerView.Adapter<PlaceRecomm
         if (newItems != null) {
             this.items.addAll(newItems);
         }
+        this.lastAnimatedPosition = -1;
         notifyDataSetChanged();
     }
 
@@ -65,6 +68,17 @@ public class PlaceRecommendationAdapter extends RecyclerView.Adapter<PlaceRecomm
                 ContextCompat.getColor(holder.itemView.getContext(), scoreColorRes));
 
         holder.itemView.setOnClickListener(v -> listener.onPlaceClick(place));
+
+        int adapterPos = holder.getBindingAdapterPosition();
+        int animPos = adapterPos >= 0 ? adapterPos : position;
+        if (animPos > lastAnimatedPosition && animPos <= SantapMotion.MAX_STAGGER_INDEX) {
+            SantapMotion.animateListItemEntrance(holder.itemView, animPos);
+            lastAnimatedPosition = animPos;
+        } else {
+            holder.itemView.animate().cancel();
+            holder.itemView.setAlpha(1f);
+            holder.itemView.setTranslationY(0f);
+        }
     }
 
     @Override

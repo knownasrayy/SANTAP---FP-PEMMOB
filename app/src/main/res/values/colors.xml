@@ -1,22 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Warm Culinary Palette (Light Mode) -->
-    <color name="santap_primary">#E65100</color>
+    <!-- Warm Culinary Semantic Palette (Light Mode - WCAG AA >= 4.5:1) -->
+    <color name="santap_primary">#C84300</color>
+    <color name="santap_primary_deep">#9A3200</color>
+    <color name="santap_primary_glow">#E86F2C</color>
     <color name="santap_on_primary">#FFFFFF</color>
-    <color name="santap_primary_soft">#FFF3E0</color>
-    <color name="santap_background">#FFF8F0</color>
+    <color name="santap_on_primary_muted">#FDE7D9</color>
+    <color name="santap_primary_soft">#FDEEE4</color>
+    <color name="santap_background">#FAF5EE</color>
     <color name="santap_surface">#FFFFFF</color>
-    <color name="santap_surface_variant">#F5ECE3</color>
-    <color name="santap_text_primary">#1F1A17</color>
-    <color name="santap_text_muted">#6E6259</color>
-    <color name="santap_border">#EADFD5</color>
+    <color name="santap_surface_variant">#F2E9DF</color>
+    <color name="santap_text_primary">#1C1714</color>
+    <color name="santap_text_muted">#635850</color>
+    <color name="santap_border">#E5D9CD</color>
 
-    <!-- AI Score Badges & Map Pins -->
-    <color name="score_high">#2E7D32</color>
-    <color name="score_medium">#F59E0B</color>
-    <color name="score_low">#6B7280</color>
+    <!-- AI Score Badges & Map Pins (Contrast Safe) -->
+    <color name="score_high">#1E6F38</color>
+    <color name="score_high_soft">#E7F4EC</color>
+    <color name="score_medium">#B45309</color>
+    <color name="score_medium_soft">#FEF3C7</color>
+    <color name="score_low">#5B6472</color>
+    <color name="score_low_soft">#EFECE8</color>
 
     <!-- Danger / Logout / Delete -->
-    <color name="santap_danger">#DC2626</color>
+    <color name="santap_danger">#C81E1E</color>
+    <color name="santap_danger_soft">#FEECEC</color>
     <color name="santap_white">#FFFFFF</color>
+    <color name="santap_scrim_light">#26FFFFFF</color>
 </resources>

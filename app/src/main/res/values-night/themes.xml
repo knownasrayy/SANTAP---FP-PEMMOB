@@ -5,13 +5,19 @@
         <item name="colorOnPrimary">@color/santap_on_primary</item>
         <item name="colorPrimaryContainer">@color/santap_primary_soft</item>
         <item name="colorOnPrimaryContainer">@color/santap_primary</item>
+        <item name="colorSecondary">@color/santap_primary_glow</item>
+        <item name="colorSecondaryContainer">@color/santap_primary_soft</item>
+        <item name="colorOnSecondaryContainer">@color/santap_primary</item>
         <item name="android:colorBackground">@color/santap_background</item>
         <item name="colorSurface">@color/santap_surface</item>
         <item name="colorOnSurface">@color/santap_text_primary</item>
         <item name="colorSurfaceVariant">@color/santap_surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/santap_text_muted</item>
         <item name="colorOutline">@color/santap_border</item>
+        <item name="colorOutlineVariant">@color/santap_border</item>
+        <item name="colorError">@color/santap_danger</item>
         <item name="android:statusBarColor">@color/santap_background</item>
+        <item name="android:navigationBarColor">@color/santap_surface</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

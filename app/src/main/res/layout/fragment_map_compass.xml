@@ -11,10 +11,10 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="@color/santap_surface"
-        android:elevation="3dp"
+        android:elevation="2dp"
         android:orientation="vertical"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="8dp"
+        android:paddingVertical="12dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -33,11 +33,12 @@
                 android:layout_weight="1"
                 android:hint="Cari masjid, warung, kafe, alamat..."
                 app:boxBackgroundColor="@color/santap_background"
-                app:boxCornerRadiusBottomEnd="12dp"
-                app:boxCornerRadiusBottomStart="12dp"
-                app:boxCornerRadiusTopEnd="12dp"
-                app:boxCornerRadiusTopStart="12dp"
-                app:boxStrokeColor="@color/santap_primary">
+                app:boxCornerRadiusBottomEnd="@dimen/radius_sm"
+                app:boxCornerRadiusBottomStart="@dimen/radius_sm"
+                app:boxCornerRadiusTopEnd="@dimen/radius_sm"
+                app:boxCornerRadiusTopStart="@dimen/radius_sm"
+                app:boxStrokeColor="@color/santap_primary"
+                app:endIconMode="clear_text">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etMapSearch"
@@ -47,21 +48,21 @@
                     android:inputType="text"
                     android:maxLines="1"
                     android:textColor="@color/santap_text_primary"
-                    android:textSize="13sp" />
+                    android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnMapSearch"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="6dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
                 android:contentDescription="Cari Lokasi"
                 android:insetLeft="0dp"
                 android:insetTop="0dp"
                 android:insetRight="0dp"
                 android:insetBottom="0dp"
                 app:backgroundTint="@color/santap_primary"
-                app:cornerRadius="12dp"
+                app:cornerRadius="@dimen/radius_sm"
                 app:icon="@drawable/ic_search"
                 app:iconGravity="textStart"
                 app:iconPadding="0dp"
@@ -71,7 +72,7 @@
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:scrollbars="none">
 
             <LinearLayout
@@ -83,7 +84,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="8dp"
                     android:text="Radius:"
                     android:textColor="@color/santap_text_muted"
                     android:textSize="12sp"
@@ -122,7 +123,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginEnd="8dp"
                     android:text="Harga:"
                     android:textColor="@color/santap_text_muted"
                     android:textSize="12sp"
@@ -170,14 +171,13 @@
             android:id="@+id/tvMapStatusTip"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="4dp"
             android:text="Tip: Tekan lama titik di peta untuk tandai tempat / set Lokasi Saya."
-            android:textColor="@color/santap_primary"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textColor="@color/santap_text_muted"
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Area Peta OSMDroid (CartoDB Voyager) -->
+    <!-- Area Peta OSMDroid -->
     <org.osmdroid.views.MapView
         android:id="@+id/mapView"
         android:layout_width="0dp"
@@ -196,12 +196,12 @@
         android:layout_marginTop="12dp"
         android:layout_marginEnd="12dp"
         android:alpha="0.96"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="4dp"
+        app:cardCornerRadius="@dimen/radius_md"
+        app:cardElevation="2dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/filterBar"
-        app:strokeColor="@color/santap_primary"
-        app:strokeWidth="1.5dp">
+        app:strokeColor="@color/santap_border"
+        app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -232,7 +232,7 @@
                     android:layout_gravity="top|center_horizontal"
                     android:text="U"
                     android:textColor="@color/santap_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -241,7 +241,7 @@
                     android:layout_gravity="bottom|center_horizontal"
                     android:text="S"
                     android:textColor="@color/santap_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -250,7 +250,7 @@
                     android:layout_gravity="start|center_vertical"
                     android:text="B"
                     android:textColor="@color/santap_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -259,7 +259,7 @@
                     android:layout_gravity="end|center_vertical"
                     android:text="T"
                     android:textColor="@color/santap_text_primary"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </FrameLayout>
 
@@ -267,10 +267,11 @@
                 android:id="@+id/tvMapCompassHeading"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="4dp"
+                android:fontFeatureSettings="tnum"
                 android:text="0° • Utara"
                 android:textColor="@color/santap_text_primary"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <!-- Kontrol Putar Peta 360° (Kiri / Reset / Kanan) -->
@@ -301,14 +302,14 @@
                     android:id="@+id/tvMapCompassMode"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
+                    android:background="@drawable/bg_pill_badge"
                     android:clickable="true"
                     android:focusable="true"
-                    android:paddingHorizontal="4dp"
+                    android:paddingHorizontal="8dp"
                     android:paddingVertical="4dp"
                     android:text="Sensor"
                     android:textColor="@color/santap_primary"
-                    android:textSize="9.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <com.google.android.material.button.MaterialButton
@@ -340,13 +341,13 @@
         android:layout_marginEnd="8dp"
         android:visibility="gone"
         app:cardBackgroundColor="@color/santap_surface"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="4dp"
+        app:cardCornerRadius="@dimen/radius_md"
+        app:cardElevation="2dp"
         app:layout_constraintEnd_toStartOf="@id/cardMapCompass"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/filterBar"
         app:strokeColor="@color/santap_primary"
-        app:strokeWidth="2dp">
+        app:strokeWidth="1.5dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -367,14 +368,15 @@
                     android:layout_height="wrap_content"
                     android:text="Rute ke Tujuan"
                     android:textColor="@color/santap_primary"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvRouteMetrics"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
+                    android:fontFeatureSettings="tnum"
                     android:text="1.2 km • ±4 menit (OSRM)"
                     android:textColor="@color/santap_text_primary"
                     android:textSize="12sp" />
@@ -382,8 +384,8 @@
 
             <ImageButton
                 android:id="@+id/btnCloseRoute"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Tutup Rute"
                 android:src="@drawable/ic_close"
@@ -398,8 +400,9 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginBottom="16dp"
-        android:alpha="0.94"
-        app:cardCornerRadius="12dp"
+        android:alpha="0.95"
+        app:cardCornerRadius="@dimen/radius_md"
+        app:cardElevation="2dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
@@ -407,14 +410,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Skor &amp; Pin Peta"
                 android:textColor="@color/santap_text_primary"
-                android:textSize="11sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -423,28 +426,28 @@
                 android:layout_marginTop="4dp"
                 android:text="● Hijau: ≥ 75 (Sangat Cocok)"
                 android:textColor="@color/score_high"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="● Kuning: 50 – 74 (Cukup)"
+                android:text="● Kuning: 50 - 74 (Cukup)"
                 android:textColor="@color/score_medium"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="● Abu-abu: &lt; 50 (Kurang Cocok)"
                 android:textColor="@color/score_low"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="● Oranye: Posisi / Pin Saya"
                 android:textColor="@color/santap_primary"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
@@ -464,7 +467,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardCornerRadius="12dp">
+            app:cardCornerRadius="@dimen/radius_sm"
+            app:cardElevation="2dp">
 
             <LinearLayout
                 android:layout_width="wrap_content"
@@ -515,13 +519,14 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="6dp"
+            android:layout_marginBottom="8dp"
             android:text="Muat POI Sekitar"
             android:textAllCaps="false"
-            android:textSize="11.5sp"
+            android:textColor="@color/santap_text_primary"
+            android:textSize="12sp"
             app:backgroundTint="@color/santap_surface"
             app:cornerRadius="50dp"
-            app:strokeColor="@color/santap_primary"
+            app:strokeColor="@color/santap_border"
             app:strokeWidth="1dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -532,7 +537,9 @@
             android:layout_marginBottom="8dp"
             android:text="Mode Kampus"
             android:textAllCaps="false"
-            android:textSize="11.5sp"
+            android:textColor="@color/santap_primary"
+            android:textSize="12sp"
+            android:textStyle="bold"
             app:backgroundTint="@color/santap_primary_soft"
             app:cornerRadius="50dp" />
 
@@ -542,6 +549,7 @@
             android:layout_height="wrap_content"
             android:contentDescription="Lokasi Saya"
             app:backgroundTint="@color/santap_primary"
+            app:elevation="4dp"
             app:srcCompat="@drawable/ic_my_location"
             app:tint="@color/santap_on_primary" />
     </LinearLayout>

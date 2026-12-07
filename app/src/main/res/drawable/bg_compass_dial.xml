@@ -3,6 +3,6 @@
     android:shape="oval">
     <solid android:color="@color/santap_surface_variant" />
     <stroke
-        android:width="2dp"
+        android:width="1.5dp"
         android:color="@color/santap_border" />
 </shape>

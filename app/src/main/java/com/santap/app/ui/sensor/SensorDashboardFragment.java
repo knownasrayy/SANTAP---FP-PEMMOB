@@ -21,6 +21,8 @@ import androidx.fragment.app.Fragment;
 
 import com.santap.app.R;
 import com.santap.app.data.SantapRepository;
+import com.santap.app.ui.common.AtmosphericShaderView;
+import com.santap.app.ui.common.SantapMotion;
 import com.santap.app.ui.main.MainActivity;
 
 import java.util.Locale;
@@ -36,6 +38,7 @@ public class SensorDashboardFragment extends Fragment
 
     private TextView tvWeatherTitle;
     private TextView tvWeatherDetail;
+    private AtmosphericShaderView shaderHeaderSensor;
     private TextView tvGpsValue;
     private TextView tvGpsStatus;
     private TextView tvAccelValue;
@@ -80,6 +83,7 @@ public class SensorDashboardFragment extends Fragment
 
         tvWeatherTitle = view.findViewById(R.id.tvSensorWeatherTitle);
         tvWeatherDetail = view.findViewById(R.id.tvSensorWeatherDetail);
+        shaderHeaderSensor = view.findViewById(R.id.shaderHeaderSensor);
         tvGpsValue = view.findViewById(R.id.tvGpsValue);
         tvGpsStatus = view.findViewById(R.id.tvGpsStatus);
         tvAccelValue = view.findViewById(R.id.tvAccelValue);
@@ -104,7 +108,10 @@ public class SensorDashboardFragment extends Fragment
 
         View cardAccelSensor = view.findViewById(R.id.cardAccelSensor);
         if (cardAccelSensor != null) {
-            cardAccelSensor.setOnClickListener(v -> openAiTabForShakeTest());
+            cardAccelSensor.setOnClickListener(v -> {
+                SantapMotion.animateSelectionPop(cardAccelSensor);
+                openAiTabForShakeTest();
+            });
         }
     }
 
@@ -137,6 +144,9 @@ public class SensorDashboardFragment extends Fragment
         }
         if (tvWeatherTitle != null) {
             tvWeatherTitle.setText(repository.getCurrentWeatherSummary() + " • " + repository.getCurrentDayNight());
+        }
+        if (shaderHeaderSensor != null) {
+            shaderHeaderSensor.setAtmosphere(repository.isCurrentRaining(), repository.isCurrentDay());
         }
         if (tvWeatherDetail != null) {
             tvWeatherDetail.setText(repository.getCurrentWeatherDetailText());

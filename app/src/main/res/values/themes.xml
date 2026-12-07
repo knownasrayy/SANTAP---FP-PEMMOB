@@ -5,13 +5,19 @@
         <item name="colorOnPrimary">@color/santap_on_primary</item>
         <item name="colorPrimaryContainer">@color/santap_primary_soft</item>
         <item name="colorOnPrimaryContainer">@color/santap_primary</item>
+        <item name="colorSecondary">@color/santap_primary_glow</item>
+        <item name="colorSecondaryContainer">@color/santap_primary_soft</item>
+        <item name="colorOnSecondaryContainer">@color/santap_primary</item>
         <item name="android:colorBackground">@color/santap_background</item>
         <item name="colorSurface">@color/santap_surface</item>
         <item name="colorOnSurface">@color/santap_text_primary</item>
         <item name="colorSurfaceVariant">@color/santap_surface_variant</item>
         <item name="colorOnSurfaceVariant">@color/santap_text_muted</item>
         <item name="colorOutline">@color/santap_border</item>
+        <item name="colorOutlineVariant">@color/santap_border</item>
+        <item name="colorError">@color/santap_danger</item>
         <item name="android:statusBarColor">@color/santap_background</item>
+        <item name="android:navigationBarColor">@color/santap_surface</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
@@ -19,15 +25,54 @@
         <item name="cardBackgroundColor">@color/santap_surface</item>
         <item name="strokeColor">@color/santap_border</item>
         <item name="strokeWidth">1dp</item>
-        <item name="cardCornerRadius">16dp</item>
+        <item name="cardCornerRadius">@dimen/radius_md</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+
+    <style name="Theme.SANTAP.Card.Tonal" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/santap_surface_variant</item>
+        <item name="strokeColor">@color/santap_border</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cardCornerRadius">@dimen/radius_md</item>
         <item name="cardElevation">0dp</item>
     </style>
 
     <style name="Theme.SANTAP.ChipFilter" parent="Widget.Material3.Chip.Filter">
-        <item name="chipBackgroundColor">@color/santap_surface</item>
+        <item name="chipBackgroundColor">@color/chip_bg_selector</item>
+        <item name="android:textColor">@color/chip_text_selector</item>
         <item name="checkedIconVisible">true</item>
-        <item name="chipStrokeColor">@color/santap_border</item>
+        <item name="checkedIconTint">@color/santap_primary</item>
+        <item name="chipStrokeColor">@color/chip_stroke_selector</item>
         <item name="chipStrokeWidth">1dp</item>
         <item name="chipCornerRadius">50dp</item>
+        <item name="chipMinHeight">36dp</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Theme.SANTAP.BottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/santap_primary_soft</item>
+    </style>
+
+    <!-- Typography Hierarchy (taste-typography: 3 weights, tabular telemetry) -->
+    <style name="TextAppearance.SANTAP.PageTitle" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:textColor">@color/santap_text_primary</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.015</item>
+    </style>
+
+    <style name="TextAppearance.SANTAP.SectionLabel" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textColor">@color/santap_text_muted</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
+    <style name="TextAppearance.SANTAP.Telemetry" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textColor">@color/santap_text_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 </resources>

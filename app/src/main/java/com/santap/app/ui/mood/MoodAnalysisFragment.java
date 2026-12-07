@@ -36,6 +36,8 @@ import com.santap.app.ai.model.ScoredPlace;
 import com.santap.app.data.SantapRepository;
 import com.santap.app.data.SessionManager;
 import com.santap.app.data.model.Place;
+import com.santap.app.ui.common.AtmosphericShaderView;
+import com.santap.app.ui.common.SantapMotion;
 import com.santap.app.ui.detail.PlaceDetailActivity;
 
 import java.util.Locale;
@@ -59,6 +61,7 @@ public class MoodAnalysisFragment extends Fragment
     private MaterialButton btnSendPrompt;
     private TextView tvCity;
     private TextView tvWeatherSummary;
+    private AtmosphericShaderView shaderHeaderMood;
 
     private MaterialCardView[] moodCards;
     private String selectedMood = "Lelah";
@@ -85,6 +88,7 @@ public class MoodAnalysisFragment extends Fragment
 
         tvCity = view.findViewById(R.id.tvCity);
         tvWeatherSummary = view.findViewById(R.id.tvWeatherSummary);
+        shaderHeaderMood = view.findViewById(R.id.shaderHeaderMood);
         etAiPrompt = view.findViewById(R.id.etAiPrompt);
         btnSendPrompt = view.findViewById(R.id.btnSendPrompt);
         View bannerShake = view.findViewById(R.id.bannerShake);
@@ -133,12 +137,16 @@ public class MoodAnalysisFragment extends Fragment
         if (tvWeatherSummary != null) {
             tvWeatherSummary.setText(repository.getCurrentWeatherSummary());
         }
+        if (shaderHeaderMood != null) {
+            shaderHeaderMood.setAtmosphere(repository.isCurrentRaining(), repository.isCurrentDay());
+        }
     }
 
     private void bindMoodCard(MaterialCardView card, String moodLabel) {
         card.setOnClickListener(v -> {
             selectedMood = moodLabel;
             highlightMoodCard(card);
+            SantapMotion.animateSelectionPop(card);
             // Jalur cepat emoji (< 300 ms, 0 panggilan API) sesuai SSOT ADR-002
             runHybridAnalysis(moodLabel, "", false);
         });
@@ -149,12 +157,15 @@ public class MoodAnalysisFragment extends Fragment
         int surface = ContextCompat.getColor(requireContext(), R.color.santap_surface);
         int primary = ContextCompat.getColor(requireContext(), R.color.santap_primary);
         int border = ContextCompat.getColor(requireContext(), R.color.santap_border);
+        float density = requireContext().getResources().getDisplayMetrics().density;
+        int strokeSelectedPx = Math.max(2, Math.round(2f * density));
+        int strokeNormalPx = Math.max(1, Math.round(1f * density));
 
         for (MaterialCardView card : moodCards) {
             boolean isSelected = card == activeCard;
             card.setCardBackgroundColor(isSelected ? soft : surface);
             card.setStrokeColor(isSelected ? primary : border);
-            card.setStrokeWidth(isSelected ? 4 : 2);
+            card.setStrokeWidth(isSelected ? strokeSelectedPx : strokeNormalPx);
         }
     }
 

@@ -20,30 +20,29 @@
 
             <ImageButton
                 android:id="@+id/btnBackLogin"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="@dimen/touch_min"
+                android:layout_height="@dimen/touch_min"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Kembali"
                 android:src="@drawable/ic_arrow_back"
                 app:tint="@color/santap_text_primary" />
 
             <TextView
+                style="@style/TextAppearance.SANTAP.PageTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Buat Akun SANTAP"
-                android:textColor="@color/santap_text_primary"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:text="Buat Akun SANTAP" />
         </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:lineSpacingMultiplier="1.35"
             android:text="Daftar akun lokal untuk menyimpan favorit, riwayat AI, dan preferensi selera makanmu."
             android:textColor="@color/santap_text_muted"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
 
         <com.google.android.material.textfield.TextInputLayout
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -52,15 +51,18 @@
             android:layout_marginTop="20dp"
             android:hint="Nama Lengkap"
             app:boxBackgroundColor="@color/santap_surface"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp">
+            app:boxCornerRadiusBottomEnd="@dimen/radius_sm"
+            app:boxCornerRadiusBottomStart="@dimen/radius_sm"
+            app:boxCornerRadiusTopEnd="@dimen/radius_sm"
+            app:boxCornerRadiusTopStart="@dimen/radius_sm"
+            app:boxStrokeColor="@color/santap_primary"
+            app:endIconMode="clear_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:imeOptions="actionNext"
                 android:inputType="textPersonName"
                 android:textColor="@color/santap_text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -72,15 +74,18 @@
             android:layout_marginTop="12dp"
             android:hint="Email"
             app:boxBackgroundColor="@color/santap_surface"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp">
+            app:boxCornerRadiusBottomEnd="@dimen/radius_sm"
+            app:boxCornerRadiusBottomStart="@dimen/radius_sm"
+            app:boxCornerRadiusTopEnd="@dimen/radius_sm"
+            app:boxCornerRadiusTopStart="@dimen/radius_sm"
+            app:boxStrokeColor="@color/santap_primary"
+            app:endIconMode="clear_text">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEmail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:imeOptions="actionNext"
                 android:inputType="textEmailAddress"
                 android:textColor="@color/santap_text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
@@ -92,36 +97,36 @@
             android:layout_marginTop="12dp"
             android:hint="Password"
             app:boxBackgroundColor="@color/santap_surface"
-            app:boxCornerRadiusBottomEnd="12dp"
-            app:boxCornerRadiusBottomStart="12dp"
-            app:boxCornerRadiusTopEnd="12dp"
-            app:boxCornerRadiusTopStart="12dp"
+            app:boxCornerRadiusBottomEnd="@dimen/radius_sm"
+            app:boxCornerRadiusBottomStart="@dimen/radius_sm"
+            app:boxCornerRadiusTopEnd="@dimen/radius_sm"
+            app:boxCornerRadiusTopStart="@dimen/radius_sm"
+            app:boxStrokeColor="@color/santap_primary"
             app:endIconMode="password_toggle">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPassword"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
                 android:inputType="textPassword"
                 android:textColor="@color/santap_text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
+            style="@style/TextAppearance.SANTAP.SectionLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:text="Pilih Preferensi Makanan Awal"
-            android:textColor="@color/santap_text_primary"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="24dp"
+            android:text="Pilih Preferensi Makanan Awal" />
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/cgInitialPrefs"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             app:chipSpacingHorizontal="8dp"
-            app:chipSpacingVertical="6dp"
+            app:chipSpacingVertical="8dp"
             app:singleSelection="false">
 
             <com.google.android.material.chip.Chip
@@ -158,21 +163,21 @@
                 style="@style/Theme.SANTAP.ChipFilter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Manis" />
+                android:text="Nasi / Mengenyangkan" />
         </com.google.android.material.chip.ChipGroup>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRegister"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="28dp"
-            android:text="Daftar Akun"
+            android:layout_height="@dimen/button_height"
+            android:layout_marginTop="24dp"
+            android:text="Daftar &amp; Masuk"
             android:textAllCaps="false"
             android:textColor="@color/santap_on_primary"
             android:textSize="16sp"
             android:textStyle="bold"
             app:backgroundTint="@color/santap_primary"
-            app:cornerRadius="12dp" />
+            app:cornerRadius="@dimen/radius_sm" />
 
     </LinearLayout>
 </ScrollView>

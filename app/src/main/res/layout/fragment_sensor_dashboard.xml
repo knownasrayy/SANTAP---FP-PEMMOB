@@ -13,54 +13,97 @@
         android:padding="16dp">
 
         <TextView
+            style="@style/TextAppearance.SANTAP.SectionLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Dashboard Sensor &amp; Atmosfer"
-            android:textColor="@color/santap_text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:text="Telemetri Perangkat" />
 
-        <!-- Kartu Cuaca Utama -->
+        <TextView
+            style="@style/TextAppearance.SANTAP.PageTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Dashboard Sensor &amp; Atmosfer" />
+
+        <!-- Kartu Cuaca Utama (AGSL Shader API 33+ & Fallback Gradient) -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="16dp"
             app:cardBackgroundColor="@color/santap_primary"
-            app:cardCornerRadius="20dp"
+            app:cardCornerRadius="@dimen/radius_lg"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
-            <LinearLayout
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
+                android:layout_height="wrap_content">
 
-                <TextView
-                    android:id="@+id/tvSensorWeatherTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="26°C • Hujan Ringan • Malam"
-                    android:textColor="@color/santap_on_primary"
-                    android:textSize="19sp"
-                    android:textStyle="bold" />
+                <com.santap.app.ui.common.AtmosphericShaderView
+                    android:id="@+id/shaderHeaderSensor"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
 
-                <TextView
-                    android:id="@+id/tvSensorWeatherDetail"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Kelembapan: 82% • Sumber: Open-Meteo API"
-                    android:textColor="@color/santap_on_primary"
-                    android:textSize="13sp" />
-            </LinearLayout>
+                    android:orientation="vertical"
+                    android:padding="20dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.06"
+                        android:text="KONDISI ATMOSFER REAL-TIME"
+                        android:textColor="@color/santap_on_primary_muted"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSensorWeatherTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.015"
+                        android:text="26°C • Hujan Ringan • Malam"
+                        android:textColor="@color/santap_on_primary"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSensorWeatherDetail"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="Kelembapan: 82% • Sumber: Open-Meteo API"
+                        android:textColor="@color/santap_on_primary_muted"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            style="@style/TextAppearance.SANTAP.SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Monitoring 4 Sensor Aktif" />
 
         <!-- Grid 2x2 Monitoring 4 Sensor -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:baselineAligned="false"
             android:orientation="horizontal">
 
@@ -68,32 +111,29 @@
             <com.google.android.material.card.MaterialCardView
                 style="@style/Theme.SANTAP.Card"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
 
                     <TextView
+                        style="@style/TextAppearance.SANTAP.SectionLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="1. GPS / Location"
-                        android:textColor="@color/santap_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:text="01 • GPS" />
 
                     <TextView
                         android:id="@+id/tvGpsValue"
+                        style="@style/TextAppearance.SANTAP.Telemetry"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="-7.2820, 112.7944"
-                        android:textColor="@color/santap_text_muted"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="8dp"
+                        android:text="-7.2820, 112.7944" />
 
                     <TextView
                         android:id="@+id/tvGpsStatus"
@@ -102,7 +142,7 @@
                         android:layout_marginTop="8dp"
                         android:text="● Aktif / Siap"
                         android:textColor="@color/score_high"
-                        android:textSize="11.5sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -112,7 +152,7 @@
                 android:id="@+id/cardAccelSensor"
                 style="@style/Theme.SANTAP.Card"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:clickable="true"
@@ -120,26 +160,23 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
 
                     <TextView
+                        style="@style/TextAppearance.SANTAP.SectionLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="2. Accelerometer"
-                        android:textColor="@color/santap_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:text="02 • Accelerometer" />
 
                     <TextView
                         android:id="@+id/tvAccelValue"
+                        style="@style/TextAppearance.SANTAP.Telemetry"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Δg: 0.0 m/s² (Diam)"
-                        android:textColor="@color/santap_text_muted"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="8dp"
+                        android:text="Δg: 0.0 m/s² (Diam)" />
 
                     <TextView
                         android:id="@+id/tvAccelStatus"
@@ -148,16 +185,17 @@
                         android:layout_marginTop="8dp"
                         android:text="● Aktif"
                         android:textColor="@color/score_high"
-                        android:textSize="11.5sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Goyang / ketuk → uji reset di Tab AI"
+                        android:layout_marginTop="8dp"
+                        android:text="Goyang / ketuk ke Tab AI"
                         android:textColor="@color/santap_primary"
-                        android:textSize="11sp" />
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
@@ -173,33 +211,29 @@
             <com.google.android.material.card.MaterialCardView
                 style="@style/Theme.SANTAP.Card"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
 
                     <TextView
+                        style="@style/TextAppearance.SANTAP.SectionLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="3. Ambient Light"
-                        android:textColor="@color/santap_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:text="03 • Ambient Light" />
 
                     <TextView
                         android:id="@+id/tvLightValue"
+                        style="@style/TextAppearance.SANTAP.Telemetry"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Sedang Siang"
-                        android:textColor="@color/santap_text_muted"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:layout_marginTop="8dp"
+                        android:text="Sedang Siang" />
 
                     <TextView
                         android:id="@+id/tvLightStatus"
@@ -208,7 +242,7 @@
                         android:layout_marginTop="8dp"
                         android:text="● Aktif"
                         android:textColor="@color/score_high"
-                        android:textSize="11.5sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -217,32 +251,29 @@
             <com.google.android.material.card.MaterialCardView
                 style="@style/Theme.SANTAP.Card"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
 
                     <TextView
+                        style="@style/TextAppearance.SANTAP.SectionLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="4. Magnetic Field"
-                        android:textColor="@color/santap_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:text="04 • Magnetic Field" />
 
                     <TextView
                         android:id="@+id/tvMagnetValue"
+                        style="@style/TextAppearance.SANTAP.Telemetry"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Azimuth: 0° (Utara)"
-                        android:textColor="@color/santap_text_muted"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="8dp"
+                        android:text="Azimuth: 0° (Utara)" />
 
                     <TextView
                         android:id="@+id/tvMagnetStatus"
@@ -251,7 +282,7 @@
                         android:layout_marginTop="8dp"
                         android:text="● Aktif"
                         android:textColor="@color/score_high"
-                        android:textSize="11.5sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -259,18 +290,16 @@
 
         <!-- Banner Info Lifecycle -->
         <com.google.android.material.card.MaterialCardView
+            style="@style/Theme.SANTAP.Card.Tonal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:cardBackgroundColor="@color/santap_surface_variant"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp">
+            android:layout_marginTop="16dp">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="14dp"
+                android:lineSpacingMultiplier="1.35"
+                android:padding="16dp"
                 android:text="Lifecycle Hygiene (5 Prinsip Emas): Seluruh sensor didaftarkan pada onResume() dengan SENSOR_DELAY_UI dan otomatis dihentikan (unregisterListener) pada onPause() agar hemat baterai."
                 android:textColor="@color/santap_text_muted"
                 android:textSize="12sp" />

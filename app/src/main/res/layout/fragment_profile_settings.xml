@@ -13,19 +13,24 @@
         android:padding="16dp">
 
         <TextView
+            style="@style/TextAppearance.SANTAP.SectionLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Profil &amp; Pengaturan Akun"
-            android:textColor="@color/santap_text_primary"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:text="Akun &amp; Preferensi" />
+
+        <TextView
+            style="@style/TextAppearance.SANTAP.PageTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Profil &amp; Pengaturan Akun" />
 
         <!-- Kartu Profil -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Theme.SANTAP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp">
+            android:layout_marginTop="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -56,7 +61,7 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
+                    android:layout_marginStart="16dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -66,14 +71,14 @@
                         android:layout_height="wrap_content"
                         android:text="M. Faqih Ridho"
                         android:textColor="@color/santap_text_primary"
-                        android:textSize="17sp"
+                        android:textSize="18sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvProfileEmail"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="4dp"
                         android:text="faqih@santap.local"
                         android:textColor="@color/santap_text_muted"
                         android:textSize="13sp" />
@@ -81,24 +86,31 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:background="@color/santap_primary_soft"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_pill_badge"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="4dp"
                         android:text="Akun Lokal"
                         android:textColor="@color/santap_primary"
-                        android:textSize="11sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            style="@style/TextAppearance.SANTAP.SectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Pengaturan" />
 
         <!-- Daftar Pengaturan (4 baris menu) -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Theme.SANTAP.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp">
+            android:layout_marginTop="8dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -113,6 +125,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="56dp"
                     android:orientation="horizontal"
                     android:padding="16dp">
 
@@ -122,12 +135,12 @@
                         android:layout_weight="1"
                         android:text="Edit Username Profil"
                         android:textColor="@color/santap_text_primary"
-                        android:textSize="14.5sp" />
+                        android:textSize="15sp" />
 
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:contentDescription="Buka"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right"
                         app:tint="@color/santap_text_muted" />
                 </LinearLayout>
@@ -135,6 +148,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
+                    android:layout_marginHorizontal="16dp"
                     android:background="@color/santap_border" />
 
                 <LinearLayout
@@ -145,6 +159,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="56dp"
                     android:orientation="horizontal"
                     android:padding="16dp">
 
@@ -154,12 +169,12 @@
                         android:layout_weight="1"
                         android:text="Ubah Password &amp; Email"
                         android:textColor="@color/santap_text_primary"
-                        android:textSize="14.5sp" />
+                        android:textSize="15sp" />
 
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:contentDescription="Buka"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right"
                         app:tint="@color/santap_text_muted" />
                 </LinearLayout>
@@ -167,6 +182,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
+                    android:layout_marginHorizontal="16dp"
                     android:background="@color/santap_border" />
 
                 <LinearLayout
@@ -177,6 +193,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="56dp"
                     android:orientation="horizontal"
                     android:padding="16dp">
 
@@ -186,12 +203,12 @@
                         android:layout_weight="1"
                         android:text="Preferensi Makanan Awal"
                         android:textColor="@color/santap_text_primary"
-                        android:textSize="14.5sp" />
+                        android:textSize="15sp" />
 
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:contentDescription="Buka"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right"
                         app:tint="@color/santap_text_muted" />
                 </LinearLayout>
@@ -199,6 +216,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
+                    android:layout_marginHorizontal="16dp"
                     android:background="@color/santap_border" />
 
                 <LinearLayout
@@ -209,6 +227,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
+                    android:minHeight="56dp"
                     android:orientation="horizontal"
                     android:padding="16dp">
 
@@ -218,12 +237,12 @@
                         android:layout_weight="1"
                         android:text="Kelola Izin Sensor &amp; GPS"
                         android:textColor="@color/santap_text_primary"
-                        android:textSize="14.5sp" />
+                        android:textSize="15sp" />
 
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:contentDescription="Buka"
+                        android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right"
                         app:tint="@color/santap_text_muted" />
                 </LinearLayout>
@@ -234,7 +253,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogout"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="@dimen/button_height"
             android:layout_marginTop="24dp"
             android:text="Keluar (Logout)"
             android:textAllCaps="false"
@@ -242,7 +261,7 @@
             android:textSize="15sp"
             android:textStyle="bold"
             app:backgroundTint="@color/santap_danger"
-            app:cornerRadius="12dp" />
+            app:cornerRadius="@dimen/radius_sm" />
 
     </LinearLayout>
 </ScrollView>
