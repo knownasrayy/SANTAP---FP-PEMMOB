@@ -339,7 +339,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyGpsLocation(Location location, String sourceLabel) {
-        if (location == null || repository == null) {
+        if (location == null || repository == null || repository.isManualLocationOverride()) {
             return;
         }
         double lat = location.getLatitude();

@@ -90,6 +90,8 @@ public class SantapRepository {
     private SantapLocalPersistence localPersistence;
     private boolean weatherCacheLoaded = false;
     private volatile boolean userHasAnalyzedManually = false;
+    private volatile boolean pendingShakeTestInAi = false;
+    private volatile boolean manualLocationOverride = false;
     private Place pendingRoutePlace = null;
     private volatile long lastWeatherFetchMs = 0L;
     private int pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
@@ -670,9 +672,30 @@ public class SantapRepository {
         if (sourceLabel != null && !sourceLabel.trim().isEmpty()) {
             this.currentLocationSource = sourceLabel.trim();
         }
+        this.manualLocationOverride = "Geser Peta".equals(this.currentLocationSource)
+                || "Mode Kampus ITS".equals(this.currentLocationSource)
+                || "Lokasi Saya (Manual)".equals(this.currentLocationSource);
         this.currentGpsProviderEnabled = true;
         recalculateDistancesKeepingOrder();
         notifyWeatherListeners();
+    }
+
+    public boolean isManualLocationOverride() {
+        return manualLocationOverride;
+    }
+
+    public void setManualLocationOverride(boolean manualLocationOverride) {
+        this.manualLocationOverride = manualLocationOverride;
+    }
+
+    public void requestPendingShakeTestInAi() {
+        this.pendingShakeTestInAi = true;
+    }
+
+    public synchronized boolean consumePendingShakeTestInAi() {
+        boolean pending = this.pendingShakeTestInAi;
+        this.pendingShakeTestInAi = false;
+        return pending;
     }
 
     public void updateGpsAvailability(boolean providerEnabled, String sourceLabel) {

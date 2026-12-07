@@ -9,6 +9,7 @@ import com.santap.app.data.SantapRepository;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class SensorStatusFormatterTest {
@@ -54,5 +55,27 @@ public class SensorStatusFormatterTest {
         // Initial unspecified mode at night defaults to Dark Mode
         assertEquals(AppCompatDelegate.MODE_NIGHT_YES,
                 SantapRepository.resolveHysteresisNightMode(35.0f, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM, false));
+    }
+
+    @Test
+    public void pendingShakeTestInAi_isConsumedOnce() {
+        SantapRepository repo = SantapRepository.getInstance();
+        repo.requestPendingShakeTestInAi();
+        assertTrue(repo.consumePendingShakeTestInAi());
+        assertFalse(repo.consumePendingShakeTestInAi());
+    }
+
+    @Test
+    public void manualOverrideAndGpsLabel_workForMapPanAndFusedGps() {
+        SantapRepository repo = SantapRepository.getInstance();
+        repo.updateLocation(-7.2654, 112.7425, -1f, "Geser Peta");
+        assertTrue(repo.isManualLocationOverride());
+        assertEquals(-7.2654, repo.getCurrentLat(), 0.0001);
+        assertEquals(112.7425, repo.getCurrentLon(), 0.0001);
+        assertEquals("● Aktif (Geser Peta)",
+                SantapRepository.formatGpsStatusLabel(true, true, -1f, repo.getCurrentLocationSource()));
+
+        repo.updateLocation(SantapRepository.DEFAULT_LAT, SantapRepository.DEFAULT_LON, 8f, "Fused GPS");
+        assertFalse(repo.isManualLocationOverride());
     }
 }

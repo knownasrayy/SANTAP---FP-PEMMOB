@@ -242,20 +242,12 @@ public class MoodAnalysisFragment extends Fragment
                 }
                 Place top = result.scoredPlaces.get(0).place;
                 activeShakeDialog = new AlertDialog.Builder(getContext())
-                        .setTitle("Shake-to-SANTAP! Pilihan #1")
-                        .setMessage(top.getName() + " (" + top.getAiScore() + "%)\n\n"
-                                + top.getAiReason() + "\nJarak: " + top.getFormattedDistance())
-                        .setPositiveButton("Lihat Detail & Kompas", (d, w) -> openPlaceDetail(top))
-                        .setNegativeButton("Acak Lagi", (d, w) -> triggerShakeAction())
-                        .setNeutralButton("Reset Urutan", (d, w) -> {
-                            repository.resetAiOrderAndFilters();
-                            if (adapter != null) {
-                                adapter.submitPlaces(repository.getCulinaryPlacesSnapshot());
-                            }
-                            if (getContext() != null) {
-                                Toast.makeText(getContext(), "Urutan rekomendasi dikembalikan ke skor terbaik.", Toast.LENGTH_SHORT).show();
-                            }
-                        })
+                        .setTitle("Shake Terdeteksi!")
+                        .setMessage(String.format(Locale.getDefault(),
+                                "Rekomendasi AI diacak ulang & direset.\nPilihan #1: %s (%d%% • %s)",
+                                top.getName(), top.getAiScore(), top.getFormattedDistance()))
+                        .setPositiveButton("OK", null)
+                        .setNeutralButton("Lihat Detail", (d, w) -> openPlaceDetail(top))
                         .show();
             });
         });
@@ -321,6 +313,15 @@ public class MoodAnalysisFragment extends Fragment
         }
         if (sensorManager != null && accelerometer != null) {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
+        }
+        if (repository != null && repository.consumePendingShakeTestInAi()) {
+            lastShakeTimeMs = System.currentTimeMillis();
+            View root = getView();
+            if (root != null) {
+                root.post(this::triggerShakeAction);
+            } else {
+                triggerShakeAction();
+            }
         }
     }
 

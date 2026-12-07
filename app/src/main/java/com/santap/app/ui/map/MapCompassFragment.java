@@ -51,7 +51,12 @@ import com.santap.app.data.model.Place;
 import com.santap.app.ui.detail.PlaceDetailActivity;
 
 import org.json.JSONObject;
+import org.osmdroid.api.IGeoPoint;
+import org.osmdroid.events.DelayedMapListener;
 import org.osmdroid.events.MapEventsReceiver;
+import org.osmdroid.events.MapListener;
+import org.osmdroid.events.ScrollEvent;
+import org.osmdroid.events.ZoomEvent;
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.CustomZoomButtonsController;
@@ -82,6 +87,7 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
     private MaterialCardView cardRouteInfo;
     private TextView tvRouteTitle;
     private TextView tvRouteMetrics;
+    private TextView tvMapStatusTip;
 
     private View compassDialContainer;
     private TextView tvMapCompassHeading;
@@ -113,6 +119,14 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
 
     private double maxRadiusMeters = 3000.0;
     private int selectedPriceTier = 0; // 0 = Semua
+    private boolean isFingerDownOnMap = false;
+    private boolean didTouchDragMap = false;
+    private float panDownX = 0f;
+    private float panDownY = 0f;
+    private long suppressPanSyncUntilMs = 0L;
+    private double lastPanWeatherLat = Double.NaN;
+    private double lastPanWeatherLon = Double.NaN;
+    private final Runnable panSyncRunnable = this::syncLocationFromMapCenter;
 
     private final ActivityResultLauncher<String> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
@@ -147,6 +161,7 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
         cardRouteInfo = view.findViewById(R.id.cardRouteInfo);
         tvRouteTitle = view.findViewById(R.id.tvRouteTitle);
         tvRouteMetrics = view.findViewById(R.id.tvRouteMetrics);
+        tvMapStatusTip = view.findViewById(R.id.tvMapStatusTip);
         ImageButton btnCloseRoute = view.findViewById(R.id.btnCloseRoute);
 
         mapView = view.findViewById(R.id.mapView);
@@ -155,6 +170,25 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
         rotationGestureOverlay = new RotationGestureOverlay(mapView);
         rotationGestureOverlay.setEnabled(true);
         mapView.setOnTouchListener((v, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                isFingerDownOnMap = true;
+                didTouchDragMap = false;
+                panDownX = event.getX();
+                panDownY = event.getY();
+                mapView.removeCallbacks(panSyncRunnable);
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                if (event.getPointerCount() == 1
+                        && Math.hypot(event.getX() - panDownX, event.getY() - panDownY) > 12f) {
+                    didTouchDragMap = true;
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                isFingerDownOnMap = false;
+                if (didTouchDragMap && SystemClock.uptimeMillis() >= suppressPanSyncUntilMs) {
+                    mapView.removeCallbacks(panSyncRunnable);
+                    mapView.postDelayed(panSyncRunnable, 220L);
+                }
+            }
             if (event.getPointerCount() >= 2) {
                 // Disable sensor lock while user rotates with 2-finger gesture
                 if (isCompassAutoRotate) {
@@ -163,13 +197,30 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
                 }
             }
             long now = SystemClock.uptimeMillis();
-            if (event.getActionMasked() == MotionEvent.ACTION_UP || (now - lastTouchCompassSyncMs) >= 60L) {
+            if (action == MotionEvent.ACTION_UP || (now - lastTouchCompassSyncMs) >= 60L) {
                 lastTouchCompassSyncMs = now;
                 syncCompassWithMapOrientation();
             }
             return false;
         });
+        mapView.addMapListener(new DelayedMapListener(new MapListener() {
+            @Override
+            public boolean onScroll(ScrollEvent event) {
+                if (mapView != null && didTouchDragMap && !isFingerDownOnMap
+                        && SystemClock.uptimeMillis() >= suppressPanSyncUntilMs) {
+                    mapView.removeCallbacks(panSyncRunnable);
+                    mapView.postDelayed(panSyncRunnable, 150L);
+                }
+                return false;
+            }
+
+            @Override
+            public boolean onZoom(ZoomEvent event) {
+                return false;
+            }
+        }, 200));
         mapView.getZoomController().setVisibility(CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT);
+        suppressPanSync(900L);
         mapView.getController().setZoom(15.5);
         mapView.getController().setCenter(new GeoPoint(repository.getCurrentLat(), repository.getCurrentLon()));
 
@@ -305,11 +356,13 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
 
         renderMarkers();
         syncCompassWithMapOrientation();
-        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED) {
-            fetchFusedLocation();
-        } else {
-            fetchIpLocationFallback();
+        if (!repository.isManualLocationOverride()) {
+            if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED) {
+                fetchFusedLocation();
+            } else {
+                fetchIpLocationFallback();
+            }
         }
     }
 
@@ -328,6 +381,9 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
     }
 
     private void recenterToMyLocation() {
+        if (repository != null) {
+            repository.setManualLocationOverride(false);
+        }
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED) {
             fetchFusedLocation();
@@ -490,6 +546,7 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
                             if (!isAdded() || mapView == null) return;
                             MapApiService.SearchResult chosen = results.get(which);
                             GeoPoint target = new GeoPoint(chosen.lat, chosen.lon);
+                            suppressPanSync(900L);
                             mapView.getController().setZoom(16.5);
                             mapView.getController().animateTo(target);
                             showAddPinDialog(target, chosen.name, chosen.subtitle);
@@ -532,6 +589,7 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
                 tvRouteMetrics.setText(distText + " • ±" + mins + " menit (OSRM Road Routing)");
 
                 renderMarkers();
+                suppressPanSync(900L);
                 mapView.getController().setZoom(15.5);
                 mapView.getController().animateTo(new GeoPoint(destination.getLatitude(), destination.getLongitude()));
             });
@@ -556,12 +614,60 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
         repository.updateLocation(lat, lon, accuracyMeters, sourceLabel);
         repository.refreshWeatherAsync(getContext(), true);
         GeoPoint point = new GeoPoint(lat, lon);
+        suppressPanSync(900L);
         mapView.getController().setZoom(16.0);
         mapView.getController().animateTo(point);
         renderMarkers();
         Toast.makeText(getContext(),
                 String.format(Locale.US, "%s: %.4f, %.4f", sourceLabel, lat, lon),
                 Toast.LENGTH_SHORT).show();
+    }
+
+    private void suppressPanSync(long durationMs) {
+        didTouchDragMap = false;
+        suppressPanSyncUntilMs = SystemClock.uptimeMillis() + durationMs;
+        if (mapView != null) {
+            mapView.removeCallbacks(panSyncRunnable);
+        }
+    }
+
+    private void syncLocationFromMapCenter() {
+        if (!isAdded() || getContext() == null || mapView == null || repository == null) {
+            return;
+        }
+        if (!didTouchDragMap || isFingerDownOnMap || SystemClock.uptimeMillis() < suppressPanSyncUntilMs) {
+            return;
+        }
+        didTouchDragMap = false;
+        IGeoPoint center = mapView.getMapCenter();
+        if (center == null) {
+            return;
+        }
+        double newLat = center.getLatitude();
+        double newLon = center.getLongitude();
+        double movedMeters = SantapRepository.haversineMeters(
+                repository.getCurrentLat(), repository.getCurrentLon(), newLat, newLon);
+        if (movedMeters < 20.0) {
+            return;
+        }
+        repository.updateLocation(newLat, newLon, -1f, "Geser Peta");
+        if (Double.isNaN(lastPanWeatherLat)
+                || SantapRepository.haversineMeters(lastPanWeatherLat, lastPanWeatherLon, newLat, newLon) >= 300.0) {
+            lastPanWeatherLat = newLat;
+            lastPanWeatherLon = newLon;
+            repository.refreshWeatherAsync(getContext(), true);
+        }
+        renderMarkers();
+    }
+
+    private void updateMapLocationTip() {
+        if (tvMapStatusTip == null || repository == null) {
+            return;
+        }
+        String src = repository.getCurrentLocationSource();
+        tvMapStatusTip.setText(String.format(Locale.US,
+                "📍 %.4f, %.4f (%s) • Geser peta update GPS, tahan untuk pin.",
+                repository.getCurrentLat(), repository.getCurrentLon(), src));
     }
 
     private void renderMarkers() {
@@ -632,6 +738,7 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
             mapView.getOverlays().add(marker);
         }
         mapView.invalidate();
+        updateMapLocationTip();
     }
 
     private void showAddPinDialog(GeoPoint point, String prefillName, String prefillAddress) {
@@ -719,6 +826,7 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
         mapView.setMapOrientation(-headingDeg);
         syncCompassWithMapOrientation();
         mapView.invalidate();
+        updateMapLocationTip();
     }
 
     private void syncCompassWithMapOrientation() {
@@ -736,12 +844,14 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
 
     public boolean zoomInMap() {
         if (mapView == null) return false;
+        suppressPanSync(450L);
         mapView.getController().zoomIn();
         return true;
     }
 
     public boolean zoomOutMap() {
         if (mapView == null) return false;
+        suppressPanSync(450L);
         mapView.getController().zoomOut();
         return true;
     }
@@ -781,7 +891,10 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
         if (sensorManager != null) {
             sensorManager.unregisterListener(this);
         }
-        if (mapView != null) mapView.onPause();
+        if (mapView != null) {
+            mapView.removeCallbacks(panSyncRunnable);
+            mapView.onPause();
+        }
     }
 
     @Override
@@ -843,6 +956,7 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
     public void onDestroyView() {
         rotationGestureOverlay = null;
         if (mapView != null) {
+            mapView.removeCallbacks(panSyncRunnable);
             mapView.onDetach();
             mapView = null;
         }

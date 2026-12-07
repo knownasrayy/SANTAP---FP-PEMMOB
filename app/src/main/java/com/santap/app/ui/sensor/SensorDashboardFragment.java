@@ -21,6 +21,7 @@ import androidx.fragment.app.Fragment;
 
 import com.santap.app.R;
 import com.santap.app.data.SantapRepository;
+import com.santap.app.ui.main.MainActivity;
 
 import java.util.Locale;
 
@@ -28,6 +29,8 @@ public class SensorDashboardFragment extends Fragment
         implements SensorEventListener, SantapRepository.WeatherContextListener {
 
     private static final long UI_THROTTLE_MS = 120L;
+    private static final double SHAKE_THRESHOLD_DELTA_G = 12.0;
+    private static final long SHAKE_REDIRECT_DEBOUNCE_MS = 1000L;
 
     private SantapRepository repository;
 
@@ -57,6 +60,7 @@ public class SensorDashboardFragment extends Fragment
     private long lastAccelUiMs = 0L;
     private long lastLightUiMs = 0L;
     private long lastMagnetUiMs = 0L;
+    private long lastShakeRedirectMs = 0L;
 
     private int lastAccelAccuracy = Integer.MIN_VALUE;
     private int lastLightAccuracy = Integer.MIN_VALUE;
@@ -97,6 +101,23 @@ public class SensorDashboardFragment extends Fragment
         checkSensorAvailability(accelSensor, tvAccelStatus, tvAccelValue);
         checkSensorAvailability(lightSensor, tvLightStatus, tvLightValue);
         checkSensorAvailability(magnetSensor, tvMagnetStatus, tvMagnetValue);
+
+        View cardAccelSensor = view.findViewById(R.id.cardAccelSensor);
+        if (cardAccelSensor != null) {
+            cardAccelSensor.setOnClickListener(v -> openAiTabForShakeTest());
+        }
+    }
+
+    private void openAiTabForShakeTest() {
+        if (!isAdded()) {
+            return;
+        }
+        if (repository != null) {
+            repository.requestPendingShakeTestInAi();
+        }
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).switchToTab(R.id.nav_ai);
+        }
     }
 
     private void checkSensorAvailability(Sensor sensor, TextView statusView, TextView valueView) {
@@ -195,11 +216,16 @@ public class SensorDashboardFragment extends Fragment
             }
             System.arraycopy(event.values, 0, accelData, 0, 3);
             hasAccel = true;
+            double mag = Math.sqrt(accelData[0] * accelData[0] + accelData[1] * accelData[1] + accelData[2] * accelData[2]);
+            double deltaG = Math.abs(mag - 9.81);
+            if (deltaG > SHAKE_THRESHOLD_DELTA_G && (now - lastShakeRedirectMs) >= SHAKE_REDIRECT_DEBOUNCE_MS) {
+                lastShakeRedirectMs = now;
+                openAiTabForShakeTest();
+                return;
+            }
             if (now - lastAccelUiMs >= UI_THROTTLE_MS) {
                 lastAccelUiMs = now;
-                double mag = Math.sqrt(accelData[0] * accelData[0] + accelData[1] * accelData[1] + accelData[2] * accelData[2]);
-                double deltaG = Math.abs(mag - 9.81);
-                String state = deltaG > 12.0 ? "Shake!" : "Diam";
+                String state = deltaG > SHAKE_THRESHOLD_DELTA_G ? "Shake!" : "Diam";
                 tvAccelValue.setText(String.format(Locale.getDefault(), "Δg: %.2f m/s² (%s)", deltaG, state));
             }
         } else if (type == Sensor.TYPE_LIGHT) {

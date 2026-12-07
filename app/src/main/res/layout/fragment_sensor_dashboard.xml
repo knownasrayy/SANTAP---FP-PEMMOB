@@ -109,11 +109,14 @@
 
             <!-- 2. Accelerometer -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardAccelSensor"
                 style="@style/Theme.SANTAP.Card"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:layout_weight="1">
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -147,6 +150,14 @@
                         android:textColor="@color/score_high"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="Goyang / ketuk → uji reset di Tab AI"
+                        android:textColor="@color/santap_primary"
+                        android:textSize="11sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
