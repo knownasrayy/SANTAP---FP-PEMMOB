@@ -42,7 +42,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * FITUR 1 — Analisis Mood & Rekomendasi AI + Shake-to-SANTAP.
+ * FITUR 1: Analisis Mood & Rekomendasi AI + Shake-to-SANTAP.
  * Terintegrasi dengan SantapAiEngine (Hybrid Gemini API + Offline Lexicon Fallback),
  * 36 POI Seed Surabaya, preferensi awal SessionManager, dan riwayat otomatis ke Fitur 4.
  */

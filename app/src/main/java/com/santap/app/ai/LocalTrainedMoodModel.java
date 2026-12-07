@@ -245,7 +245,7 @@ public class LocalTrainedMoodModel {
     }
 
     /**
-     * Normalisasi deterministik — identik 100% dengan preprocess_text() di Kaggle Notebook Python.
+     * Normalisasi deterministik, identik 100% dengan preprocess_text() di Kaggle Notebook Python.
      */
     public String preprocessText(String text) {
         if (text == null || text.isEmpty()) {

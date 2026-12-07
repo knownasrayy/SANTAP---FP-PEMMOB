@@ -28,7 +28,7 @@ public class ReasonBuilder {
 
         return String.format(
                 Locale.ROOT,
-                "Cocok untuk %s di %s saat %s — %s, berjarak %s dari lokasimu.",
+                "Cocok untuk %s di %s saat %s: %s, berjarak %s dari lokasimu.",
                 moodPart,
                 dayNightPart,
                 weatherPart,
