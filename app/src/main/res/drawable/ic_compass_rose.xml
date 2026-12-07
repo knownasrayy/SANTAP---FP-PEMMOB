@@ -1,0 +1,66 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Outer Compass Ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,12 A20,20 0 1,1 31.99,12 Z"
+        android:strokeColor="@color/santap_border"
+        android:strokeWidth="2" />
+
+    <!-- Intercardinal Points (NE, SE, SW, NW) -->
+    <path
+        android:fillColor="@color/santap_text_muted"
+        android:pathData="M32,32 L46,18 L35,32 Z" />
+    <path
+        android:fillColor="@color/santap_text_muted"
+        android:pathData="M32,32 L46,46 L32,35 Z" />
+    <path
+        android:fillColor="@color/santap_text_muted"
+        android:pathData="M32,32 L18,46 L29,32 Z" />
+    <path
+        android:fillColor="@color/santap_text_muted"
+        android:pathData="M32,32 L18,18 L32,29 Z" />
+
+    <!-- North Point (Utara - Primary Orange) -->
+    <path
+        android:fillColor="@color/santap_primary"
+        android:pathData="M32,4 L37,32 L32,32 Z" />
+    <path
+        android:fillColor="#FFB74D"
+        android:pathData="M32,4 L27,32 L32,32 Z" />
+
+    <!-- South Point (Selatan) -->
+    <path
+        android:fillColor="@color/santap_text_primary"
+        android:pathData="M32,60 L27,32 L32,32 Z" />
+    <path
+        android:fillColor="@color/santap_text_muted"
+        android:pathData="M32,60 L37,32 L32,32 Z" />
+
+    <!-- East Point (Timur) -->
+    <path
+        android:fillColor="@color/santap_text_primary"
+        android:pathData="M60,32 L32,37 L32,32 Z" />
+    <path
+        android:fillColor="@color/santap_text_muted"
+        android:pathData="M60,32 L32,27 L32,32 Z" />
+
+    <!-- West Point (Barat) -->
+    <path
+        android:fillColor="@color/santap_text_primary"
+        android:pathData="M4,32 L32,27 L32,32 Z" />
+    <path
+        android:fillColor="@color/santap_text_muted"
+        android:pathData="M4,32 L32,37 L32,32 Z" />
+
+    <!-- Center Pivot -->
+    <path
+        android:fillColor="@color/santap_surface"
+        android:pathData="M32,28 A4,4 0 1,1 31.99,28 Z"
+        android:strokeColor="@color/santap_primary"
+        android:strokeWidth="2" />
+</vector>

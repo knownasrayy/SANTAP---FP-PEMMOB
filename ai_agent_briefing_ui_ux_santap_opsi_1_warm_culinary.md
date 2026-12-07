@@ -59,7 +59,7 @@ Buat struktur Activity & Fragment berikut:
 | 3 | `activity_register.xml` | `RegisterActivity.java` | Halaman Daftar akun + `ChipGroup` Preferensi Makanan Awal. |
 | 4 | `activity_main.xml` | `MainActivity.java` | Container `FragmentContainerView` + `BottomNavigationView` (5 Tab). |
 | 5 | `fragment_mood_analysis.xml` | `MoodAnalysisFragment.java` | **Fitur 1:** Analisis Mood & Rekomendasi AI + *Shake*. |
-| 6 | `fragment_map_compass.xml` | `MapCompassFragment.java` | **Fitur 2:** Peta Kuliner OSMDroid + Filter Radius & Harga. |
+| 6 | `fragment_map_compass.xml` | ada []`MapCompassFragment.java` | **Fitur 2:** Peta Kuliner OSMDroid + Filter Radius & Harga. |
 | 7 | `activity_place_detail.xml` | `PlaceDetailActivity.java` | **Fitur 2 (Lanjutan):** Detail Restoran + Widget Kompas Digital + Navigasi. |
 | 8 | `fragment_sensor_dashboard.xml` | `SensorDashboardFragment.java` | **Fitur 3:** Dashboard Monitoring 4 Sensor Real-Time & Atmosfer. |
 | 9 | `fragment_favorite_history.xml` | `FavoriteHistoryFragment.java` | **Fitur 4:** `TabLayout` Favorit Saya (+ Tag Suasana) & Riwayat AI. |

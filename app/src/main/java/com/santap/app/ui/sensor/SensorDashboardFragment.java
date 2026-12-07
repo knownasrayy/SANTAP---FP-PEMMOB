@@ -111,6 +111,10 @@ public class SensorDashboardFragment extends Fragment
             tvGpsValue.setText(String.format(Locale.US, "%.4f, %.4f",
                     repository.getCurrentLat(), repository.getCurrentLon()));
         }
+        if (tvLightValue != null && lightSensor != null) {
+            boolean isNight = "Malam".equalsIgnoreCase(repository.getCurrentDayNight());
+            tvLightValue.setText(isNight ? "Sedang Malam" : "Sedang Siang");
+        }
     }
 
     private void checkSensorAvailability(Sensor sensor, TextView statusView, TextView valueView) {
@@ -137,6 +141,10 @@ public class SensorDashboardFragment extends Fragment
         if (tvGpsValue != null) {
             tvGpsValue.setText(String.format(Locale.US, "%.4f, %.4f",
                     repository.getCurrentLat(), repository.getCurrentLon()));
+        }
+        if (tvLightValue != null && lightSensor != null) {
+            boolean isNight = "Malam".equalsIgnoreCase(repository.getCurrentDayNight());
+            tvLightValue.setText(isNight ? "Sedang Malam" : "Sedang Siang");
         }
         if (tvGpsStatus != null) {
             boolean hasPerm = hasLocationPermission();
@@ -215,12 +223,12 @@ public class SensorDashboardFragment extends Fragment
                 applySensorAccuracy(type, event.accuracy);
             }
             float lux = event.values[0];
-            String modeLabel = (repository != null)
-                    ? repository.applyAmbientLightReading(requireContext(), lux)
-                    : "Aktif";
+            if (repository != null) {
+                repository.applyAmbientLightReading(requireContext(), lux);
+            }
             if (now - lastLightUiMs >= UI_THROTTLE_MS) {
                 lastLightUiMs = now;
-                tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s", lux, modeLabel));
+                tvLightValue.setText(lux < 50f ? "Sedang Malam" : "Sedang Siang");
             }
         } else if (type == Sensor.TYPE_MAGNETIC_FIELD) {
             if (lastMagnetAccuracy != event.accuracy) {

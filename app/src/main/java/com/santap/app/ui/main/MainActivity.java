@@ -12,6 +12,8 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -140,6 +142,64 @@ public class MainActivity extends AppCompatActivity {
         if (bottomNavigation != null) {
             bottomNavigation.setSelectedItemId(menuItemId);
         }
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent ev) {
+        Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragmentContainer);
+        if (current instanceof MapCompassFragment) {
+            MapCompassFragment mapFrag = (MapCompassFragment) current;
+            if (ev.getAction() == MotionEvent.ACTION_SCROLL) {
+                float vScroll = ev.getAxisValue(MotionEvent.AXIS_VSCROLL);
+                if (vScroll == 0f) {
+                    vScroll = ev.getAxisValue(MotionEvent.AXIS_SCROLL);
+                }
+                if (vScroll != 0f && mapFrag.handleMouseWheelZoom(vScroll)) {
+                    return true;
+                }
+            }
+        }
+        return super.dispatchGenericMotionEvent(ev);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev.getAction() == MotionEvent.ACTION_DOWN
+                && (ev.getButtonState() & MotionEvent.BUTTON_TERTIARY) != 0) {
+            Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragmentContainer);
+            if (current instanceof MapCompassFragment) {
+                ((MapCompassFragment) current).zoomInMap();
+                return true;
+            }
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            Fragment current = getSupportFragmentManager().findFragmentById(R.id.fragmentContainer);
+            if (current instanceof MapCompassFragment) {
+                MapCompassFragment mapFrag = (MapCompassFragment) current;
+                int code = event.getKeyCode();
+                if (code == KeyEvent.KEYCODE_NUMPAD_ADD
+                        || code == KeyEvent.KEYCODE_ZOOM_IN
+                        || code == KeyEvent.KEYCODE_PAGE_UP
+                        || (!mapFrag.isSearchFocused() && (code == KeyEvent.KEYCODE_PLUS || code == KeyEvent.KEYCODE_EQUALS))) {
+                    return mapFrag.zoomInMap();
+                } else if (code == KeyEvent.KEYCODE_NUMPAD_SUBTRACT
+                        || code == KeyEvent.KEYCODE_ZOOM_OUT
+                        || code == KeyEvent.KEYCODE_PAGE_DOWN
+                        || (!mapFrag.isSearchFocused() && code == KeyEvent.KEYCODE_MINUS)) {
+                    return mapFrag.zoomOutMap();
+                } else if (!mapFrag.isSearchFocused() && code == KeyEvent.KEYCODE_Q) {
+                    return mapFrag.rotateMapByDegrees(15f);
+                } else if (!mapFrag.isSearchFocused() && code == KeyEvent.KEYCODE_E) {
+                    return mapFrag.rotateMapByDegrees(-15f);
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override

@@ -185,9 +185,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="0.0 Lux • Siang/Malam"
+                        android:text="Sedang Siang"
                         android:textColor="@color/santap_text_muted"
-                        android:textSize="12sp" />
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvLightStatus"
