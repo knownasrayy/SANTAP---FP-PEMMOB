@@ -105,6 +105,7 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
     private float lastAppliedSensorAzimuth = Float.NaN;
     private boolean hasSmoothedAzimuth = false;
     private long lastCompassUiMs = 0L;
+    private long lastTouchCompassSyncMs = 0L;
 
     private Polyline activeRouteLine;
     private Place activeRouteTarget;
@@ -126,8 +127,11 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        org.osmdroid.config.Configuration.getInstance()
-                .setUserAgentValue(requireContext().getPackageName());
+        Context appCtx = requireContext().getApplicationContext();
+        org.osmdroid.config.Configuration.getInstance().load(
+                appCtx,
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(appCtx));
+        org.osmdroid.config.Configuration.getInstance().setUserAgentValue(appCtx.getPackageName());
         return inflater.inflate(R.layout.fragment_map_compass, container, false);
     }
 
@@ -158,7 +162,11 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
                     if (tvMapCompassMode != null) tvMapCompassMode.setText("Manual");
                 }
             }
-            syncCompassWithMapOrientation();
+            long now = SystemClock.uptimeMillis();
+            if (event.getActionMasked() == MotionEvent.ACTION_UP || (now - lastTouchCompassSyncMs) >= 60L) {
+                lastTouchCompassSyncMs = now;
+                syncCompassWithMapOrientation();
+            }
             return false;
         });
         mapView.getZoomController().setVisibility(CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT);
@@ -296,7 +304,13 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
         });
 
         renderMarkers();
-        recenterToMyLocation();
+        syncCompassWithMapOrientation();
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED) {
+            fetchFusedLocation();
+        } else {
+            fetchIpLocationFallback();
+        }
     }
 
     /**
@@ -827,6 +841,7 @@ public class MapCompassFragment extends Fragment implements SensorEventListener 
 
     @Override
     public void onDestroyView() {
+        rotationGestureOverlay = null;
         if (mapView != null) {
             mapView.onDetach();
             mapView = null;

@@ -53,6 +53,7 @@ public class SensorDashboardFragment extends Fragment
     private final float[] orientation = new float[3];
     private boolean hasAccel = false;
     private boolean hasMagnet = false;
+    private boolean hasLiveLightReading = false;
     private long lastAccelUiMs = 0L;
     private long lastLightUiMs = 0L;
     private long lastMagnetUiMs = 0L;
@@ -98,25 +99,6 @@ public class SensorDashboardFragment extends Fragment
         checkSensorAvailability(magnetSensor, tvMagnetStatus, tvMagnetValue);
     }
 
-    private void refreshHeaderAndGps() {
-        if (repository == null) return;
-        if (tvWeatherTitle != null) {
-            tvWeatherTitle.setText(repository.getCurrentWeatherSummary() + " • " + repository.getCurrentDayNight());
-        }
-        if (tvWeatherDetail != null) {
-            tvWeatherDetail.setText("Kelembapan: " + repository.getCurrentHumidity()
-                    + "% • Sumber: " + repository.getCurrentWeatherSource());
-        }
-        if (tvGpsValue != null) {
-            tvGpsValue.setText(String.format(Locale.US, "%.4f, %.4f",
-                    repository.getCurrentLat(), repository.getCurrentLon()));
-        }
-        if (tvLightValue != null && lightSensor != null) {
-            boolean isNight = "Malam".equalsIgnoreCase(repository.getCurrentDayNight());
-            tvLightValue.setText(isNight ? "Sedang Malam" : "Sedang Siang");
-        }
-    }
-
     private void checkSensorAvailability(Sensor sensor, TextView statusView, TextView valueView) {
         if (sensor == null) {
             statusView.setText("● Tidak Tersedia");
@@ -142,9 +124,11 @@ public class SensorDashboardFragment extends Fragment
             tvGpsValue.setText(String.format(Locale.US, "%.4f, %.4f",
                     repository.getCurrentLat(), repository.getCurrentLon()));
         }
-        if (tvLightValue != null && lightSensor != null) {
+        if (tvLightValue != null && lightSensor != null && !hasLiveLightReading) {
             boolean isNight = "Malam".equalsIgnoreCase(repository.getCurrentDayNight());
-            tvLightValue.setText(isNight ? "Sedang Malam" : "Sedang Siang");
+            tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s",
+                    repository.getCurrentAmbientLux(),
+                    isNight ? "Sedang Malam" : "Sedang Siang"));
         }
         if (tvGpsStatus != null) {
             boolean hasPerm = hasLocationPermission();
@@ -223,12 +207,15 @@ public class SensorDashboardFragment extends Fragment
                 applySensorAccuracy(type, event.accuracy);
             }
             float lux = event.values[0];
+            hasLiveLightReading = true;
+            // Auto Dark Mode hysteresis ditangani terpusat di MainActivity; cukup sinkron nilai Lux (BUG-SANTAP-015/017)
             if (repository != null) {
-                repository.applyAmbientLightReading(requireContext(), lux);
+                repository.updateAmbientLux(lux);
             }
             if (now - lastLightUiMs >= UI_THROTTLE_MS) {
                 lastLightUiMs = now;
-                tvLightValue.setText(lux < 50f ? "Sedang Malam" : "Sedang Siang");
+                String periodLabel = lux < 50f ? "Sedang Malam" : "Sedang Siang";
+                tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s", lux, periodLabel));
             }
         } else if (type == Sensor.TYPE_MAGNETIC_FIELD) {
             if (lastMagnetAccuracy != event.accuracy) {

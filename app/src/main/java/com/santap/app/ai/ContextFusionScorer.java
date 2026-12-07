@@ -238,14 +238,31 @@ public class ContextFusionScorer {
 
         if (intent.extraKeywords != null) {
             int keywordBonus = 0;
+            String lowerCat = place.category != null ? place.category.toLowerCase(Locale.ROOT) : "";
+            String lowerName = place.name != null ? place.name.toLowerCase(Locale.ROOT) : "";
+            boolean wantsCafe = false;
+            boolean wantsNugas = false;
             for (String kw : intent.extraKeywords) {
-                if (placeTags.contains(kw)
-                        || (place.category != null && place.category.toLowerCase(Locale.ROOT).contains(kw))
-                        || (place.name != null && place.name.toLowerCase(Locale.ROOT).contains(kw))) {
+                if ("kafe".equals(kw) || "kopi".equals(kw)) {
+                    wantsCafe = true;
+                }
+                if ("nugas".equals(kw)) {
+                    wantsNugas = true;
+                }
+                if (placeTags.contains(kw) || lowerCat.contains(kw) || lowerName.contains(kw)) {
                     keywordBonus += 5;
                 }
             }
             score += Math.min(10.0f, keywordBonus);
+            // Bonus & penalti eksplisit kategori kafe/ruang nugas saat pengguna meminta cafe/wifi/tubes (BUG-SANTAP-020)
+            boolean isCafeLike = lowerCat.contains("kafe") || lowerName.contains("cafe") || lowerName.contains("kopi");
+            if (wantsCafe) {
+                score += isCafeLike ? 14.0f : -22.0f;
+            }
+            if (wantsNugas) {
+                boolean isStudyFriendly = placeTags.contains("nugas") || (place.hasAc && isCafeLike);
+                score += isStudyFriendly ? 10.0f : -10.0f;
+            }
         }
 
         // 5. Rating sebagai tie-breaker halus (maks +5)

@@ -89,9 +89,12 @@ public class SantapRepository {
     private boolean persistenceRestored = false;
     private SantapLocalPersistence localPersistence;
     private boolean weatherCacheLoaded = false;
+    private volatile boolean userHasAnalyzedManually = false;
     private Place pendingRoutePlace = null;
     private volatile long lastWeatherFetchMs = 0L;
-    private static final long WEATHER_CACHE_TTL_MS = 10 * 60 * 1000L;
+    private int pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
+    private long pendingNightModeSinceMs = 0L;
+    private static final long LUX_THEME_DWELL_MS = 1200L;
 
     // Live context state (diperbarui dari MapCompassFragment / SensorDashboardFragment / Open-Meteo)
     private double currentLat = DEFAULT_LAT;
@@ -265,35 +268,21 @@ public class SantapRepository {
     }
 
     /**
-     * Memperbarui cuaca real-time dari Open-Meteo API di background thread dengan cache 10 menit (BUG-SANTAP-003).
+     * Alias kompatibel yang mendelegasikan ke refreshWeatherAsync (WeatherApiService)
+     * agar hanya ada 1 sumber Open-Meteo tunggal dan label sumber/cache konsisten (BUG-SANTAP-013).
      */
     public void fetchLiveWeatherAsync(boolean forceRefresh, Runnable onUpdated) {
-        long now = System.currentTimeMillis();
-        if (!forceRefresh && (now - lastWeatherFetchMs) < WEATHER_CACHE_TTL_MS && lastWeatherFetchMs > 0) {
-            if (onUpdated != null) onUpdated.run();
-            return;
-        }
-        final double lat = this.currentLat;
-        final double lon = this.currentLon;
-        weatherExecutor.execute(() -> {
-            MapApiService.WeatherResult weather = MapApiService.fetchOpenMeteoWeather(lat, lon);
-            if (weather != null) {
-                synchronized (SantapRepository.this) {
-                    this.currentTempC = weather.temperatureC;
-                    this.currentHumidityPercent = weather.relativeHumidity;
-                    this.currentWeatherCode = weather.weatherCode;
-                    this.currentIsRaining = weather.isRaining;
-                    this.currentIsDay = weather.isDay;
-                    this.currentDayNight = weather.isDay ? "Siang" : "Malam";
-                    this.currentWeatherSummary = weather.summary;
-                    this.currentWeatherSource = "Open-Meteo API";
-                    this.lastWeatherFetchMs = System.currentTimeMillis();
-                }
-                if (onUpdated != null) {
+        if (onUpdated != null) {
+            WeatherContextListener oneShot = new WeatherContextListener() {
+                @Override
+                public void onWeatherContextUpdated() {
+                    removeWeatherListener(this);
                     onUpdated.run();
                 }
-            }
-        });
+            };
+            addWeatherListener(oneShot);
+        }
+        refreshWeatherAsync(null, forceRefresh);
     }
 
     public int getCurrentHumidity() {
@@ -401,6 +390,7 @@ public class SantapRepository {
             boolean isOnline,
             AiAnalysisCallback callback
     ) {
+        userHasAnalyzedManually = true;
         MoodAnalysisInput input = buildContextInput(selectedMood, promptText, initialFoodPref);
         List<Place> snapshot = getCulinaryPlacesSnapshot();
 
@@ -423,6 +413,7 @@ public class SantapRepository {
         if (places.isEmpty()) {
             return;
         }
+        userHasAnalyzedManually = true;
         aiEngine.onShakeDetected(DEFAULT_LOCAL_USER_ID, result -> {
             if (result != null && result.scoredPlaces != null && !result.scoredPlaces.isEmpty()) {
                 applyScoredResultsToRepository(result.scoredPlaces);
@@ -797,6 +788,10 @@ public class SantapRepository {
         this.currentHumidityPercent = snapshot.humidityPercent;
         this.currentWeatherSource = snapshot.source;
         this.lastWeatherFetchMs = snapshot.fetchedAtMs;
+        // Perbarui baseline rekomendasi awal agar selaras cuaca Open-Meteo terkini (BUG-SANTAP-014)
+        if (!userHasAnalyzedManually && !places.isEmpty()) {
+            scoreSynchronouslyOffline("lelah", "", "");
+        }
     }
 
     private void saveWeatherCache(Context appContext, WeatherApiService.WeatherSnapshot snapshot) {
@@ -871,7 +866,7 @@ public class SantapRepository {
 
     /**
      * Memperbarui nilai Lux serta menerapkan Auto Dark Mode Hysteresis (<10 Dark, >80 Light,
-     * 10-80 Deadband) secara konsisten di seluruh layar.
+     * 10-80 Deadband) dengan dwell debounce 1.2 dtk dan zero disk-write saat tema tidak berubah (BUG-SANTAP-015).
      */
     public String applyAmbientLightReading(Context context, float lux) {
         updateAmbientLux(lux);
@@ -879,15 +874,28 @@ public class SantapRepository {
         int nextMode = resolveHysteresisNightMode(lux, currentMode, currentIsDay);
 
         if (nextMode != currentMode) {
-            AppCompatDelegate.setDefaultNightMode(nextMode);
+            long now = System.currentTimeMillis();
+            if (pendingNightMode != nextMode) {
+                pendingNightMode = nextMode;
+                pendingNightModeSinceMs = now;
+            } else if (now - pendingNightModeSinceMs >= LUX_THEME_DWELL_MS) {
+                pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
+                AppCompatDelegate.setDefaultNightMode(nextMode);
+                if (context != null && (lux < 10f || lux > 80f)) {
+                    context.getApplicationContext()
+                            .getSharedPreferences(THEME_PREFS, Context.MODE_PRIVATE)
+                            .edit()
+                            .putInt(KEY_NIGHT_MODE, nextMode)
+                            .apply();
+                }
+            }
+        } else {
+            pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
         }
-        if (context != null && (lux < 10f || lux > 80f)) {
-            context.getApplicationContext()
-                    .getSharedPreferences(THEME_PREFS, Context.MODE_PRIVATE)
-                    .edit()
-                    .putInt(KEY_NIGHT_MODE, nextMode)
-                    .apply();
-        }
+        return describeAmbientLightMode(lux);
+    }
+
+    public static String describeAmbientLightMode(float lux) {
         if (lux < 10f) {
             return "Gelap (Dark Mode)";
         }
@@ -994,7 +1002,7 @@ public class SantapRepository {
     public synchronized void randomizeRecommendations() {
         MoodAnalysisInput input = buildContextInput("santai", "", "");
         ParsedMoodIntent intent = offlineLexicon.analyze(input);
-        List<ScoredPlace> scored = contextScorer.scoreAll(places, input, intent);
+        List<ScoredPlace> scored = contextScorer.scoreAll(getCulinaryPlacesSnapshot(), input, intent);
         List<ScoredPlace> shuffled = contextScorer.weightedShuffleTopN(scored, 6, new Random());
         applyScoredResultsToRepository(shuffled);
     }

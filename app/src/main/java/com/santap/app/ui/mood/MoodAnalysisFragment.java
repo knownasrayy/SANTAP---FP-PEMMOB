@@ -297,13 +297,13 @@ public class MoodAnalysisFragment extends Fragment
 
     @Override
     public void onWeatherContextUpdated() {
-        if (!isAdded()) {
+        if (!isAdded() || getView() == null) {
             return;
         }
         updateHeaderContext();
         if (repository != null && adapter != null) {
             repository.recalculateDistancesKeepingOrder();
-            adapter.notifyDataSetChanged();
+            adapter.submitPlaces(repository.getCulinaryPlacesSnapshot());
         }
     }
 
@@ -318,17 +318,6 @@ public class MoodAnalysisFragment extends Fragment
             updateHeaderContext();
             repository.recalculateDistancesKeepingOrder();
             adapter.submitPlaces(repository.getCulinaryPlacesSnapshot());
-            if (isNetworkAvailable()) {
-                repository.fetchLiveWeatherAsync(false, () -> {
-                    Activity activity = getActivity();
-                    if (activity == null) return;
-                    activity.runOnUiThread(() -> {
-                        if (isAdded() && getView() != null) {
-                            updateHeaderContext();
-                        }
-                    });
-                });
-            }
         }
         if (sensorManager != null && accelerometer != null) {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);

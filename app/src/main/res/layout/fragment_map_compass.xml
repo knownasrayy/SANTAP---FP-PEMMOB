@@ -284,8 +284,9 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRotateLeft"
                     style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="30dp"
-                    android:layout_height="28dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:contentDescription="Putar Peta ke Kiri"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
@@ -293,7 +294,7 @@
                     android:padding="0dp"
                     android:text="↺"
                     android:textColor="@color/santap_primary"
-                    android:textSize="15sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -304,7 +305,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:paddingHorizontal="4dp"
-                    android:paddingVertical="2dp"
+                    android:paddingVertical="4dp"
                     android:text="Sensor"
                     android:textColor="@color/santap_primary"
                     android:textSize="9.5sp"
@@ -313,8 +314,9 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRotateRight"
                     style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="30dp"
-                    android:layout_height="28dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:contentDescription="Putar Peta ke Kanan"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
@@ -322,7 +324,7 @@
                     android:padding="0dp"
                     android:text="↻"
                     android:textColor="@color/santap_primary"
-                    android:textSize="15sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -473,7 +475,8 @@
                     android:id="@+id/btnZoomIn"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="44dp"
-                    android:layout_height="40dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="Perbesar Peta"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
@@ -493,7 +496,8 @@
                     android:id="@+id/btnZoomOut"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="44dp"
-                    android:layout_height="40dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="Perkecil Peta"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"

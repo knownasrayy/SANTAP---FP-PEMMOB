@@ -166,8 +166,8 @@ public class OfflineMoodLexicon {
                 keywords.add("nugas");
             }
 
-            // Ekstrak kata kunci spesifik tambahan
-            if (containsAny(text, Arrays.asList("nugas", "tugas", "skripsi", "belajar"))) {
+            // Ekstrak kata kunci spesifik tambahan (termasuk tubes/deadline/wifi/cafe -> BUG-SANTAP-020)
+            if (containsAny(text, Arrays.asList("nugas", "tugas", "tubes", "deadline", "skripsi", "belajar", "wifi", "wfc"))) {
                 keywords.add("nugas");
                 if ("any".equals(atmosphere)) {
                     atmosphere = "indoor_cozy";
@@ -176,8 +176,12 @@ public class OfflineMoodLexicon {
             if (containsAny(text, Arrays.asList("pedas", "sambel", "geprek"))) {
                 keywords.add("pedas");
             }
-            if (containsAny(text, Arrays.asList("kopi", "ngopi", "kafe", "cafe"))) {
+            if (containsAny(text, Arrays.asList("kopi", "ngopi", "kafe", "cafe", "wifi", "wfc"))) {
                 keywords.add("kopi");
+                keywords.add("kafe");
+            }
+            if (containsAny(text, Arrays.asList("traktir", "rame", "rame-rame", "kumpul", "nongkrong", "sidang"))) {
+                keywords.add("nongkrong");
             }
             if (containsAny(text, Arrays.asList("manis", "es krim", "gelato"))) {
                 keywords.add("manis");

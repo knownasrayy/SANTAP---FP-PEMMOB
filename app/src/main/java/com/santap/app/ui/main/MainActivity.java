@@ -126,9 +126,16 @@ public class MainActivity extends AppCompatActivity {
                     .commit();
             return true;
         });
+        // Jangan hancurkan state fragment (prompt AI / posisi peta) saat tab aktif diketuk ulang (BUG-SANTAP-019)
+        bottomNavigation.setOnItemReselectedListener(item -> { });
 
+        if (getSupportFragmentManager().findFragmentById(R.id.fragmentContainer) == null) {
+            getSupportFragmentManager()
+                    .beginTransaction()
+                    .replace(R.id.fragmentContainer, new MoodAnalysisFragment())
+                    .commit();
+        }
         if (savedInstanceState == null) {
-            bottomNavigation.setSelectedItemId(R.id.nav_ai);
             if (!hasLocationPermission()) {
                 locationPermissionLauncher.launch(new String[]{
                         Manifest.permission.ACCESS_FINE_LOCATION,
@@ -284,19 +291,23 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (!isLocationListenerActive) {
-            try {
-                if (gpsEnabled) {
+            if (gpsEnabled) {
+                try {
                     locationManager.requestLocationUpdates(
                             LocationManager.GPS_PROVIDER, GPS_MIN_TIME_MS, GPS_MIN_DISTANCE_M,
                             backgroundLocationListener);
+                    isLocationListenerActive = true;
+                } catch (Exception ignored) {
                 }
-                if (networkEnabled) {
+            }
+            if (networkEnabled) {
+                try {
                     locationManager.requestLocationUpdates(
                             LocationManager.NETWORK_PROVIDER, GPS_MIN_TIME_MS, GPS_MIN_DISTANCE_M,
                             backgroundLocationListener);
+                    isLocationListenerActive = true;
+                } catch (Exception ignored) {
                 }
-                isLocationListenerActive = true;
-            } catch (SecurityException ignored) {
             }
         }
     }
