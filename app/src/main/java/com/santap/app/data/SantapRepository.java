@@ -92,6 +92,7 @@ public class SantapRepository {
     private volatile boolean userHasAnalyzedManually = false;
     private volatile boolean pendingShakeTestInAi = false;
     private volatile boolean manualLocationOverride = false;
+    private volatile String activeMood = "Lelah";
     private Place pendingRoutePlace = null;
     private volatile long lastWeatherFetchMs = 0L;
     private int pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
@@ -395,10 +396,18 @@ public class SantapRepository {
             AiAnalysisCallback callback
     ) {
         userHasAnalyzedManually = true;
+        if (selectedMood != null && !selectedMood.trim().isEmpty()) {
+            activeMood = selectedMood.trim();
+        }
         MoodAnalysisInput input = buildContextInput(selectedMood, promptText, initialFoodPref);
         List<Place> snapshot = getCulinaryPlacesSnapshot();
 
         aiEngine.analyzeAndRankAsync(DEFAULT_LOCAL_USER_ID, input, snapshot, isOnline, result -> {
+            if ((selectedMood == null || selectedMood.trim().isEmpty())
+                    && result != null && result.intent != null && result.intent.detectedEmotion != null
+                    && !result.intent.detectedEmotion.trim().isEmpty()) {
+                activeMood = capitalize(result.intent.detectedEmotion.trim());
+            }
             applyScoredResultsToRepository(result.scoredPlaces);
             appendHistoryFromResult(selectedMood, promptText, result);
             if (callback != null) {
@@ -466,6 +475,9 @@ public class SantapRepository {
         List<Place> reordered = new ArrayList<>(scoredPlaces.size());
         for (ScoredPlace sp : scoredPlaces) {
             sp.place.setAiScore(Math.round(sp.totalScore));
+            sp.place.setAiMoodScore(Math.round(sp.moodScore));
+            sp.place.setAiWeatherScore(Math.round(sp.weatherScore));
+            sp.place.setAiDistanceScore(Math.round(sp.distanceScore));
             sp.place.setAiReason(sp.aiReason);
             sp.place.setDistanceMeters(sp.distanceMeters);
             byId.put(sp.place.getId(), sp);
@@ -525,6 +537,16 @@ public class SantapRepository {
 
     public Place getPendingRoutePlace() { return pendingRoutePlace; }
     public void setPendingRoutePlace(Place place) { this.pendingRoutePlace = place; }
+
+    public String getActiveMood() {
+        return activeMood != null ? activeMood : "Lelah";
+    }
+
+    public void setActiveMood(String mood) {
+        if (mood != null && !mood.trim().isEmpty()) {
+            this.activeMood = mood.trim();
+        }
+    }
 
     public synchronized int mergeOverpassPlaces(List<Place> fetched) {
         if (fetched == null || fetched.isEmpty()) return 0;

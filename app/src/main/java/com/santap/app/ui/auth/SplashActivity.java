@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -19,10 +20,27 @@ public class SplashActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        SantapRepository.getInstance().restoreThemePreference(this);
+        SantapRepository repository = SantapRepository.getInstance();
+        repository.ensureWeatherCacheLoaded(this);
+        repository.restoreThemePreference(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
+
+        TextView tvSplashGpsPill = findViewById(R.id.tvSplashGpsPill);
+        TextView tvSplashWeatherPill = findViewById(R.id.tvSplashWeatherPill);
+        TextView tvSplashAiPill = findViewById(R.id.tvSplashAiPill);
+        if (tvSplashGpsPill != null) {
+            tvSplashGpsPill.setText("●  Lokasi: " + repository.getCurrentLocationSource());
+        }
+        if (tvSplashWeatherPill != null) {
+            tvSplashWeatherPill.setText("●  Open-Meteo: " + repository.getCurrentWeatherSummary());
+        }
+        if (tvSplashAiPill != null) {
+            tvSplashAiPill.setText("●  Hybrid AI On-Device Siap (< 40 ms)");
+        }
+
         SantapMotion.animateHeroEntrance(findViewById(R.id.centerBrand), 40L);
+        SantapMotion.animateHeroEntrance(findViewById(R.id.cardSplashReadiness), 140L);
 
         SessionManager sessionManager = new SessionManager(this);
         navigateRunnable = () -> {

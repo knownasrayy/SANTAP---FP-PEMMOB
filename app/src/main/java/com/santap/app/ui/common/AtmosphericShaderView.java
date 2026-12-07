@@ -111,6 +111,12 @@ public class AtmosphericShaderView extends View {
     private static final int[] PALETTE_NIGHT = new int[]{
             0xFF1D1821, 0xFF2E232F, 0xFF5D2D19, 0xFF8E350D
     };
+    private static final int[] PALETTE_CALM_STRES = new int[]{
+            0xFF102E38, 0xFF1A5E63, 0xFF247A78, 0xFF18364A
+    };
+    private static final int[] PALETTE_FRESH_SENANG = new int[]{
+            0xFF11472A, 0xFF15763B, 0xFF289252, 0xFF1A5C38
+    };
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int[] currentPalette = PALETTE_WARM_DAY;
@@ -147,8 +153,17 @@ public class AtmosphericShaderView extends View {
     }
 
     public void setAtmosphere(boolean isRaining, boolean isDay) {
+        setMoodAtmosphere(null, isRaining, isDay);
+    }
+
+    public void setMoodAtmosphere(@Nullable String mood, boolean isRaining, boolean isDay) {
+        MoodVisualPalette.ThemeMode mode = MoodVisualPalette.resolveThemeMode(mood);
         int[] target;
-        if (isRaining) {
+        if (mode == MoodVisualPalette.ThemeMode.CALM) {
+            target = PALETTE_CALM_STRES;
+        } else if (mode == MoodVisualPalette.ThemeMode.FRESH) {
+            target = PALETTE_FRESH_SENANG;
+        } else if (isRaining) {
             target = PALETTE_RAINY;
         } else if (!isDay) {
             target = PALETTE_NIGHT;

@@ -47,6 +47,11 @@ public class SensorDashboardFragment extends Fragment
     private TextView tvLightStatus;
     private TextView tvMagnetValue;
     private TextView tvMagnetStatus;
+    private TextView tvLuxModePill;
+    private TextView tvLuxGaugeReading;
+    private View luxGaugeTrackContainer;
+    private View viewLuxThumb;
+    private float latestGaugeLux = 30.0f;
 
     private SensorManager sensorManager;
     private Sensor accelSensor;
@@ -92,6 +97,10 @@ public class SensorDashboardFragment extends Fragment
         tvLightStatus = view.findViewById(R.id.tvLightStatus);
         tvMagnetValue = view.findViewById(R.id.tvMagnetValue);
         tvMagnetStatus = view.findViewById(R.id.tvMagnetStatus);
+        tvLuxModePill = view.findViewById(R.id.tvLuxModePill);
+        tvLuxGaugeReading = view.findViewById(R.id.tvLuxGaugeReading);
+        luxGaugeTrackContainer = view.findViewById(R.id.luxGaugeTrackContainer);
+        viewLuxThumb = view.findViewById(R.id.viewLuxThumb);
 
         bindWeatherAndLocationUi();
 
@@ -112,6 +121,18 @@ public class SensorDashboardFragment extends Fragment
                 SantapMotion.animateSelectionPop(cardAccelSensor);
                 openAiTabForShakeTest();
             });
+        }
+        View cardMagnetSensor = view.findViewById(R.id.cardMagnetSensor);
+        if (cardMagnetSensor != null) {
+            cardMagnetSensor.setOnClickListener(v -> {
+                SantapMotion.animateSelectionPop(cardMagnetSensor);
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).switchToTab(R.id.nav_map);
+                }
+            });
+        }
+        if (luxGaugeTrackContainer != null) {
+            luxGaugeTrackContainer.post(() -> updateLuxGauge(latestGaugeLux));
         }
     }
 
@@ -157,9 +178,13 @@ public class SensorDashboardFragment extends Fragment
         }
         if (tvLightValue != null && lightSensor != null && !hasLiveLightReading) {
             boolean isNight = "Malam".equalsIgnoreCase(repository.getCurrentDayNight());
+            float cachedLux = repository.getCurrentAmbientLux();
             tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s",
-                    repository.getCurrentAmbientLux(),
+                    cachedLux,
                     isNight ? "Sedang Malam" : "Sedang Siang"));
+            updateLuxGauge(cachedLux);
+        } else {
+            updateLuxGauge(repository.getCurrentAmbientLux());
         }
         if (tvGpsStatus != null) {
             boolean hasPerm = hasLocationPermission();
@@ -252,6 +277,7 @@ public class SensorDashboardFragment extends Fragment
                 lastLightUiMs = now;
                 String periodLabel = lux < 50f ? "Sedang Malam" : "Sedang Siang";
                 tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s", lux, periodLabel));
+                updateLuxGauge(lux);
             }
         } else if (type == Sensor.TYPE_MAGNETIC_FIELD) {
             if (lastMagnetAccuracy != event.accuracy) {
@@ -268,6 +294,39 @@ public class SensorDashboardFragment extends Fragment
                 SensorManager.getOrientation(rotationMatrix, orientation);
                 float azimuth = ((float) Math.toDegrees(orientation[0]) + 360f) % 360f;
                 tvMagnetValue.setText(String.format(Locale.getDefault(), "Azimuth: %.0f° (%s)", azimuth, getDirectionLabel(azimuth)));
+            }
+        }
+    }
+
+    private void updateLuxGauge(float lux) {
+        latestGaugeLux = Math.max(0f, lux);
+        if (!isAdded()) {
+            return;
+        }
+        float fraction;
+        String modeLabel;
+        if (latestGaugeLux < 10f) {
+            fraction = (latestGaugeLux / 10f) * (1f / 3f);
+            modeLabel = "Mode Gelap";
+        } else if (latestGaugeLux <= 80f) {
+            fraction = (1f / 3f) + ((latestGaugeLux - 10f) / 70f) * (1f / 3f);
+            modeLabel = "Zona Netral";
+        } else {
+            fraction = (2f / 3f) + Math.min(1f, (latestGaugeLux - 80f) / 320f) * (1f / 3f);
+            modeLabel = "Mode Terang";
+        }
+        if (tvLuxModePill != null) {
+            tvLuxModePill.setText(modeLabel);
+        }
+        if (tvLuxGaugeReading != null) {
+            tvLuxGaugeReading.setText(String.format(Locale.getDefault(), "%.1f Lux", latestGaugeLux));
+        }
+        if (luxGaugeTrackContainer != null && viewLuxThumb != null) {
+            int trackWidth = luxGaugeTrackContainer.getWidth();
+            int thumbWidth = viewLuxThumb.getWidth();
+            if (trackWidth > thumbWidth && thumbWidth > 0) {
+                float maxTravel = trackWidth - thumbWidth;
+                viewLuxThumb.setTranslationX(fraction * maxTravel);
             }
         }
     }

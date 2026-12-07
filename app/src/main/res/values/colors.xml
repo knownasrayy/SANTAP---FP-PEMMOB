@@ -22,6 +22,12 @@
     <color name="score_low">#5B6472</color>
     <color name="score_low_soft">#EFECE8</color>
 
+    <!-- Mood-Adaptive Accents (Stres Teduh & Senang Segar) -->
+    <color name="mood_calm_primary">#1A6B6A</color>
+    <color name="mood_calm_soft">#E0F2F1</color>
+    <color name="mood_fresh_primary">#15803D</color>
+    <color name="mood_fresh_soft">#E7F6EC</color>
+
     <!-- Danger / Logout / Delete -->
     <color name="santap_danger">#C81E1E</color>
     <color name="santap_danger_soft">#FEECEC</color>

@@ -2,6 +2,7 @@ package com.santap.app.ui.detail;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -19,11 +20,15 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.santap.app.R;
 import com.santap.app.data.SantapRepository;
 import com.santap.app.data.model.Place;
+import com.santap.app.ui.common.PlacePhotoResolver;
+import com.santap.app.ui.common.SantapMotion;
 
 import java.util.Locale;
 
@@ -74,13 +79,22 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
             return;
         }
 
+        ImageView ivDetailHeroPhoto = findViewById(R.id.ivDetailHeroPhoto);
         ImageButton btnBack = findViewById(R.id.btnBackDetail);
         Chip chipCategory = findViewById(R.id.chipCategory);
         TextView tvPlaceName = findViewById(R.id.tvPlaceName);
         TextView tvPlaceAddress = findViewById(R.id.tvPlaceAddress);
         TextView tvPlaceSpecs = findViewById(R.id.tvPlaceSpecs);
+        MaterialCardView cardDetailScorePill = findViewById(R.id.cardDetailScorePill);
+        TextView tvDetailScorePill = findViewById(R.id.tvDetailScorePill);
         TextView tvDetailScore = findViewById(R.id.tvDetailScore);
         TextView tvDetailReason = findViewById(R.id.tvDetailReason);
+        LinearProgressIndicator progressFactorMood = findViewById(R.id.progressFactorMood);
+        TextView tvFactorMoodVal = findViewById(R.id.tvFactorMoodVal);
+        LinearProgressIndicator progressFactorWeather = findViewById(R.id.progressFactorWeather);
+        TextView tvFactorWeatherVal = findViewById(R.id.tvFactorWeatherVal);
+        LinearProgressIndicator progressFactorDistance = findViewById(R.id.progressFactorDistance);
+        TextView tvFactorDistanceVal = findViewById(R.id.tvFactorDistanceVal);
         tvCompassAngle = findViewById(R.id.tvCompassAngle);
         tvCompassStatus = findViewById(R.id.tvCompassStatus);
         ivCompassNeedle = findViewById(R.id.ivCompassNeedle);
@@ -92,12 +106,43 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
         btnBack.setOnClickListener(v -> finish());
 
         if (place != null) {
+            if (ivDetailHeroPhoto != null) {
+                ivDetailHeroPhoto.setImageResource(PlacePhotoResolver.resolveDetailHeroRes(place));
+            }
             chipCategory.setText(place.getCategory());
             tvPlaceName.setText(place.getName());
             tvPlaceAddress.setText(place.getAddress());
             tvPlaceSpecs.setText(place.getFormattedDistance() + " • " + place.getPriceLabel());
-            tvDetailScore.setText("Skor Kecocokan AI: " + place.getAiScore() + "%");
+
+            int totalScore = place.getAiScore();
+            String scoreTier = totalScore >= 75 ? "Sangat Cocok" : (totalScore >= 50 ? "Cukup Cocok" : "Alternatif");
+            int scoreColorRes = totalScore >= 75 ? R.color.score_high
+                    : (totalScore >= 50 ? R.color.score_medium : R.color.score_low);
+            if (cardDetailScorePill != null) {
+                cardDetailScorePill.setCardBackgroundColor(ContextCompat.getColor(this, scoreColorRes));
+            }
+            if (tvDetailScorePill != null) {
+                tvDetailScorePill.setText("✦ " + totalScore + "% " + scoreTier);
+            }
+            tvDetailScore.setText("✦  MENGAPA AI MEMILIH TEMPAT INI (" + totalScore + "%)");
             tvDetailReason.setText(place.getAiReason());
+
+            int moodPct = place.getAiMoodScore();
+            int weatherPct = place.getAiWeatherScore();
+            int distPct = place.getAiDistanceScore();
+            boolean animateBars = !SantapMotion.isReducedMotion(this);
+            if (progressFactorMood != null && tvFactorMoodVal != null) {
+                progressFactorMood.setProgressCompat(moodPct, animateBars);
+                tvFactorMoodVal.setText(moodPct + "%");
+            }
+            if (progressFactorWeather != null && tvFactorWeatherVal != null) {
+                progressFactorWeather.setProgressCompat(weatherPct, animateBars);
+                tvFactorWeatherVal.setText(weatherPct + "%");
+            }
+            if (progressFactorDistance != null && tvFactorDistanceVal != null) {
+                progressFactorDistance.setProgressCompat(distPct, animateBars);
+                tvFactorDistanceVal.setText(distPct + "%");
+            }
 
             for (String tag : place.getVibeTags()) {
                 Chip chip = new Chip(this);
@@ -116,6 +161,7 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
 
             updateFavoriteButtonText();
             btnToggleFavorite.setOnClickListener(v -> {
+                SantapMotion.animateSelectionPop(btnToggleFavorite);
                 repository.setPlaceFavorite(place, !place.isFavorite());
                 updateFavoriteButtonText();
                 Toast.makeText(this, place.isFavorite()
@@ -161,7 +207,17 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
     }
 
     private void updateFavoriteButtonText() {
-        btnToggleFavorite.setText(place.isFavorite() ? "Tersimpan" : "Simpan Favorit");
+        boolean isFav = place != null && place.isFavorite();
+        btnToggleFavorite.setText(isFav ? "Tersimpan" : "Simpan");
+        int primary = ContextCompat.getColor(this, R.color.santap_primary);
+        int primarySoft = ContextCompat.getColor(this, R.color.santap_primary_soft);
+        int surface = ContextCompat.getColor(this, R.color.santap_surface);
+        int muted = ContextCompat.getColor(this, R.color.santap_text_muted);
+        int border = ContextCompat.getColor(this, R.color.santap_border);
+        btnToggleFavorite.setBackgroundTintList(ColorStateList.valueOf(isFav ? primarySoft : surface));
+        btnToggleFavorite.setStrokeColor(ColorStateList.valueOf(isFav ? primary : border));
+        btnToggleFavorite.setTextColor(isFav ? primary : muted);
+        btnToggleFavorite.setIconTint(ColorStateList.valueOf(isFav ? primary : muted));
     }
 
     @Override

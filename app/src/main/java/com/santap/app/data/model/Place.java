@@ -32,6 +32,9 @@ public class Place {
 
     private final List<String> vibeTags;
     private int aiScore;
+    private int aiMoodScore = -1;
+    private int aiWeatherScore = -1;
+    private int aiDistanceScore = -1;
     private String aiReason;
     private double distanceMeters;
     private boolean isFavorite;
@@ -115,6 +118,22 @@ public class Place {
     public List<String> getVibeTags() { return vibeTags; }
     public int getAiScore() { return aiScore; }
     public void setAiScore(int aiScore) { this.aiScore = aiScore; }
+    public int getAiMoodScore() {
+        return aiMoodScore >= 0 ? aiMoodScore : Math.max(0, Math.min(100, aiScore));
+    }
+    public void setAiMoodScore(int aiMoodScore) { this.aiMoodScore = Math.max(0, Math.min(100, aiMoodScore)); }
+    public int getAiWeatherScore() {
+        return aiWeatherScore >= 0 ? aiWeatherScore : Math.max(0, Math.min(100, aiScore));
+    }
+    public void setAiWeatherScore(int aiWeatherScore) { this.aiWeatherScore = Math.max(0, Math.min(100, aiWeatherScore)); }
+    public int getAiDistanceScore() {
+        if (aiDistanceScore >= 0) {
+            return aiDistanceScore;
+        }
+        int fallback = (int) Math.round(Math.max(15.0, Math.min(100.0, 100.0 - (distanceMeters / 35.0))));
+        return fallback;
+    }
+    public void setAiDistanceScore(int aiDistanceScore) { this.aiDistanceScore = Math.max(0, Math.min(100, aiDistanceScore)); }
     public String getAiReason() { return aiReason; }
     public void setAiReason(String aiReason) { this.aiReason = aiReason; }
     public double getDistanceMeters() { return distanceMeters; }

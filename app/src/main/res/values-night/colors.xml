@@ -22,6 +22,12 @@
     <color name="score_low">#7B8494</color>
     <color name="score_low_soft">#2B2927</color>
 
+    <!-- Mood-Adaptive Accents (Dark Mode) -->
+    <color name="mood_calm_primary">#2DD4BF</color>
+    <color name="mood_calm_soft">#163234</color>
+    <color name="mood_fresh_primary">#34D399</color>
+    <color name="mood_fresh_soft">#183324</color>
+
     <!-- Danger / Logout / Delete -->
     <color name="santap_danger">#DC2626</color>
     <color name="santap_danger_soft">#381B1B</color>

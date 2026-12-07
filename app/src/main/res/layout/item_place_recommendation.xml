@@ -4,55 +4,45 @@
     style="@style/Theme.SANTAP.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="14dp"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    app:cardCornerRadius="@dimen/radius_lg"
+    app:cardPreventCornerOverlap="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:orientation="vertical">
 
-        <LinearLayout
+        <!-- Photo-First Bento Hero Container (100% Offline Editorial Culinary Photography) -->
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_height="150dp">
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+            <ImageView
+                android:id="@+id/ivPlacePhoto"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="Foto tempat kuliner"
+                android:scaleType="centerCrop"
+                android:src="@drawable/photo_food_mie_ayam" />
 
-                <TextView
-                    android:id="@+id/tvPlaceName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:text="Bakmi &amp; Soto Hangat Cak Har"
-                    android:textColor="@color/santap_text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+            <!-- Contrast Scrim for WCAG-AA Badge Legibility -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_photo_scrim_card"
+                android:importantForAccessibility="no" />
 
-                <TextView
-                    android:id="@+id/tvPlaceMeta"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:fontFeatureSettings="tnum"
-                    android:text="Bakmi Kuah • 280 m • Hemat"
-                    android:textColor="@color/santap_text_muted"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
+            <!-- Top-Left AI Match Score Pill -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardScoreBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="12dp"
                 app:cardBackgroundColor="@color/score_high"
                 app:cardCornerRadius="50dp"
                 app:cardElevation="0dp"
@@ -64,42 +54,146 @@
                     android:layout_height="wrap_content"
                     android:fontFeatureSettings="tnum"
                     android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp"
-                    android:text="92%"
+                    android:paddingVertical="5dp"
+                    android:text="✦ 94% Cocok"
                     android:textColor="@color/santap_white"
-                    android:textSize="13sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
             </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
 
+            <!-- Top-Right Floating Favorite Toggle Button -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCardFavorite"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="Simpan Favorit"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                android:padding="0dp"
+                app:backgroundTint="@color/santap_surface"
+                app:cornerRadius="20dp"
+                app:icon="@drawable/ic_favorite"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="18dp"
+                app:strokeColor="@color/santap_border"
+                app:strokeWidth="1dp" />
+
+            <!-- Bottom-Left Live Status & Environment Pill -->
+            <TextView
+                android:id="@+id/tvPlacePhotoTag"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_marginStart="12dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_open_pill_dark"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="● Buka • Indoor"
+                android:textColor="#A4F5B0"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <!-- Bento Card Content Body -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_reason_box"
-            android:orientation="horizontal"
-            android:padding="12dp">
+            android:orientation="vertical"
+            android:padding="14dp">
 
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_marginTop="2dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_auto_awesome"
-                app:tint="@color/santap_primary" />
-
-            <TextView
-                android:id="@+id/tvAiReason"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:lineSpacingMultiplier="1.35"
-                android:maxLines="4"
-                android:text="Alasan AI: Cocok dengan cuaca hujan ringan &amp; mood butuh yang berkuah hangat."
-                android:textColor="@color/santap_text_primary"
-                android:textSize="13sp" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvPlaceName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="Mie Ayam &amp; Pangsit Cak Man"
+                        android:textColor="@color/santap_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPlaceMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="Bakmi Kuah • 608 m • Hemat (Rp10k-25k)"
+                        android:textColor="@color/santap_text_muted"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCardDetail"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="Detail →"
+                    android:textAllCaps="false"
+                    android:textColor="@color/santap_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/santap_primary_soft"
+                    app:cornerRadius="@dimen/radius_sm" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/boxAiReason"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_reason_box"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="9dp">
+
+                <ImageView
+                    android:id="@+id/ivAiReasonIcon"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_auto_awesome"
+                    app:tint="@color/santap_primary" />
+
+                <TextView
+                    android:id="@+id/tvAiReason"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:lineSpacingMultiplier="1.3"
+                    android:maxLines="3"
+                    android:text="Alasan AI: Kuah hangat pas buat recharge energi saat lelah."
+                    android:textColor="@color/santap_text_primary"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
         </LinearLayout>
 
     </LinearLayout>

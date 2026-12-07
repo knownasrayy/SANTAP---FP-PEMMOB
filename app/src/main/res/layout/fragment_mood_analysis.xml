@@ -13,7 +13,7 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- 1. Kartu Header Atmosfer (AGSL MeshGradient API 33+ & Fallback Gradient) -->
+        <!-- 1. Kartu Header Atmosfer Interaktif (AGSL MeshGradient API 33+ & Fallback Gradient) -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -38,69 +38,130 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="20dp"
+                    android:orientation="vertical"
+                    android:padding="18dp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
                         <TextView
                             android:id="@+id/tvCity"
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_weight="1"
                             android:letterSpacing="0.06"
                             android:text="Surabaya • Malam"
                             android:textAllCaps="true"
                             android:textColor="@color/santap_on_primary_muted"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/tvWeatherSummary"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:fontFeatureSettings="tnum"
-                            android:letterSpacing="-0.015"
-                            android:text="26°C • Hujan Ringan"
+                            android:background="@drawable/bg_pill_translucent"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="3dp"
+                            android:text="● LIVE"
                             android:textColor="@color/santap_on_primary"
-                            android:textSize="22sp"
+                            android:textSize="10sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
+                    <TextView
+                        android:id="@+id/tvWeatherSummary"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:background="@drawable/bg_pill_translucent"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="8dp">
+                        android:layout_marginTop="4dp"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.015"
+                        android:text="26°C • Hujan Ringan"
+                        android:textColor="@color/santap_on_primary"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
 
-                        <ImageView
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_weather"
-                            app:tint="@color/santap_on_primary" />
+                    <TextView
+                        android:id="@+id/tvWeatherSubDetail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="Kelembapan 82% • Rekomendasi adaptif"
+                        android:textColor="@color/santap_on_primary_muted"
+                        android:textSize="12sp" />
 
-                        <TextView
+                    <!-- Interactive Glass Quick-Action Chips inside Atmospheric Hero -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/btnHeroRefreshWeather"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Open-Meteo"
-                            android:textColor="@color/santap_on_primary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_pill_translucent"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_weather"
+                                app:tint="@color/santap_on_primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text="Open-Meteo ↻"
+                                android:textColor="@color/santap_on_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btnHeroOpenMap"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_pill_translucent"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp">
+
+                            <ImageView
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_map"
+                                app:tint="@color/santap_on_primary" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text="Lihat Peta →"
+                                android:textColor="@color/santap_on_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>
@@ -115,10 +176,11 @@
             android:text="Suasana Hati Saat Ini" />
 
         <TextView
+            android:id="@+id/tvMoodSectionHint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Pilih mood cepat atau ceritakan keinginanmu di bawah"
+            android:text="Pilih mood cepat atau ketuk ide prompt di bawah"
             android:textColor="@color/santap_text_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -314,7 +376,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -323,7 +385,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="Lagi pengen makan apa hari ini?"
+                android:hint="Ceritakan mood &amp; selera makanmu..."
                 app:boxBackgroundColor="@color/santap_surface"
                 app:boxCornerRadiusBottomEnd="@dimen/radius_md"
                 app:boxCornerRadiusBottomStart="@dimen/radius_md"
@@ -344,8 +406,8 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSendPrompt"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
                 android:layout_marginStart="8dp"
                 android:contentDescription="Kirim ke AI"
                 android:insetLeft="0dp"
@@ -360,12 +422,62 @@
                 app:iconTint="@color/santap_on_primary" />
         </LinearLayout>
 
-        <!-- 4. Banner Shake Detection -->
+        <!-- 3b. Quick-Prompt Suggestion Chips (Zero Typing Friction) -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/cgQuickPrompts"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="8dp"
+                app:singleLine="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipQuickCafe"
+                    style="@style/Theme.SANTAP.ChipFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="false"
+                    android:text="✦ Cafe WiFi AC"
+                    app:chipBackgroundColor="@color/santap_primary_soft"
+                    app:chipStrokeColor="@color/santap_primary" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipQuickSoup"
+                    style="@style/Theme.SANTAP.ChipFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="false"
+                    android:text="Kuah hangat" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipQuickFresh"
+                    style="@style/Theme.SANTAP.ChipFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="false"
+                    android:text="Es segar AC" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipQuickBudget"
+                    style="@style/Theme.SANTAP.ChipFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="false"
+                    android:text="Hemat mahasiswa" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+        <!-- 4. Banner Shake Detection Interaktif -->
         <LinearLayout
             android:id="@+id/bannerShake"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_shake_banner"
             android:clickable="true"
             android:focusable="true"
@@ -373,50 +485,84 @@
             android:gravity="center_vertical"
             android:minHeight="@dimen/touch_min"
             android:orientation="horizontal"
-            android:paddingHorizontal="16dp"
+            android:paddingHorizontal="14dp"
             android:paddingVertical="12dp">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_vibration"
                 app:tint="@color/santap_primary" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginHorizontal="10dp"
                 android:layout_weight="1"
-                android:lineSpacingMultiplier="1.25"
-                android:text="Bingung? Kocok HP-mu untuk acak ulang rekomendasi AI (ketuk untuk simulasi)."
-                android:textColor="@color/santap_text_primary"
-                android:textSize="13sp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Bingung? Kocok HP atau ketuk acak AI"
+                    android:textColor="@color/santap_text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Accelerometer • Weighted Top-N"
+                    android:textColor="@color/santap_text_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_badge"
+                android:backgroundTint="@color/santap_primary"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:text="Acak →"
+                android:textColor="@color/santap_on_primary"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <!-- 5. Daftar Rekomendasi -->
-        <TextView
-            style="@style/TextAppearance.SANTAP.SectionLabel"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Hasil Analisis Konteks" />
+            android:layout_marginTop="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="12dp"
-            android:text="Rekomendasi Terbaik Untukmu"
-            android:textColor="@color/santap_text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            <TextView
+                style="@style/TextAppearance.SANTAP.SectionLabel"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Rekomendasi Terbaik Untukmu" />
+
+            <TextView
+                android:id="@+id/tvPoiCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:text="36 POI Surabaya"
+                android:textColor="@color/santap_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvRecommendations"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
             android:nestedScrollingEnabled="false" />
 
     </LinearLayout>

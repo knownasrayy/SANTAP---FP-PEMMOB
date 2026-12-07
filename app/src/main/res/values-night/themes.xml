@@ -17,7 +17,7 @@
         <item name="colorOutlineVariant">@color/santap_border</item>
         <item name="colorError">@color/santap_danger</item>
         <item name="android:statusBarColor">@color/santap_background</item>
-        <item name="android:navigationBarColor">@color/santap_surface</item>
+        <item name="android:navigationBarColor">@color/santap_background</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>
