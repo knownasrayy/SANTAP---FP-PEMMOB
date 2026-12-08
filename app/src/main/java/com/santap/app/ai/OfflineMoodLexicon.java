@@ -49,6 +49,18 @@ public class OfflineMoodLexicon {
         ));
     }
 
+    private static final List<String> NEGATION_MARKERS = Arrays.asList(
+            "jangan", "gak", "ga", "nggak", "ngga", "tidak", "tdk", "gk", "bukan", "batal", "selain", "tanpa", "anti"
+    );
+
+    private static final List<String> NEGATED_EXPENSIVE_PHRASES = Arrays.asList(
+            "jangan mahal", "jangan terlalu mahal", "jangan yang terlalu mahal", "jangan yang mahal",
+            "tidak mahal", "tidak terlalu mahal", "gak mahal", "ga mahal", "nggak mahal", "ngga mahal",
+            "tidak kemahalan", "kemahalan", "di bawah 20", "dibawah 20", "di bawah 25", "dibawah 25",
+            "ramah kantong", "pas-pasan", "pas pasan", "dompet sekarat", "kantung sekarat", "budget tipis",
+            "duit pas-pasan", "duit pas pasan", "cekak"
+    );
+
     private static final List<String> HOT_SOUP_KEYWORDS = Arrays.asList(
             "kuah", "berkuah", "kuah hangat", "bakso", "soto", "rawon", "ramen", "mie ayam", "bakmi",
             "sop", "sup", "bubur", "anget", "kedinginan", "cuaca dingin"
@@ -61,8 +73,8 @@ public class OfflineMoodLexicon {
     );
 
     private static final List<String> COLD_FRESH_KEYWORDS = Arrays.asList(
-            "seger", "segar", "dingin", "es", "ice", "gelato", "jus", "boba", "teh",
-            "gerah", "haus", "kopi susu", "cold brew", "manis dingin", "ice cream", "es krim"
+            "seger", "segar", "dingin", "minuman dingin", "kopi dingin", "es", "ice", "gelato", "jus", "boba", "teh",
+            "gerah", "haus", "kopi susu", "cold brew", "manis dingin", "ice cream", "es krim", "es teler", "es buah", "dessert dingin"
     );
 
     private static final List<String> INDOOR_AC_KEYWORDS = Arrays.asList(
@@ -140,50 +152,64 @@ public class OfflineMoodLexicon {
                 keywords.add(detectedFromText);
             }
 
-            // Deteksi keinginan harga hemat dari teks
-            if (containsAny(text, EMOTION_KEYWORDS.get("hemat"))) {
+            // Deteksi keinginan harga hemat dari teks (termasuk negasi "jangan terlalu mahal", "kemahalan", dll.)
+            if (containsAnyPositive(text, EMOTION_KEYWORDS.get("hemat"))
+                    || containsAny(text, NEGATED_EXPENSIVE_PHRASES)) {
                 maxPriceTier = 1;
                 keywords.add("hemat");
             }
 
-            // Deteksi suhu / tipe hidangan dari teks
-            if (containsAny(text, HOT_SOUP_KEYWORDS)) {
+            // Deteksi suhu / tipe hidangan dari teks dengan pengabaian klausa negasi ("jangan bakso", "selain kopi", dll.)
+            boolean wantsHotSoup = containsAnyPositive(text, HOT_SOUP_KEYWORDS);
+            boolean wantsColdFresh = containsAnyPositive(text, COLD_FRESH_KEYWORDS);
+            boolean wantsWarmFood = containsAnyPositive(text, WARM_FOOD_KEYWORDS);
+
+            if (wantsHotSoup && !wantsColdFresh) {
                 foodTemp = "hot_soup";
                 keywords.add("kuah");
-            } else if (containsAny(text, COLD_FRESH_KEYWORDS)) {
+            } else if (wantsColdFresh && !wantsHotSoup) {
                 foodTemp = "cold_fresh";
                 keywords.add("segar");
-            } else if (containsAny(text, WARM_FOOD_KEYWORDS)) {
+            } else if (wantsHotSoup && wantsColdFresh) {
+                // Jika keduanya muncul positif (misal "kuah anget ben balik seger"), utamakan eksplisit kuah/bakso/soto
+                if (containsAnyPositive(text, Arrays.asList("kuah", "berkuah", "bakso", "soto", "rawon", "ramen", "mie ayam", "sop", "sup"))) {
+                    foodTemp = "hot_soup";
+                    keywords.add("kuah");
+                } else {
+                    foodTemp = "cold_fresh";
+                    keywords.add("segar");
+                }
+            } else if (wantsWarmFood) {
                 foodTemp = "warm";
                 keywords.add("hangat");
             }
 
             // Deteksi suasana tempat dari teks
-            if (containsAny(text, INDOOR_AC_KEYWORDS)) {
+            if (containsAnyPositive(text, INDOOR_AC_KEYWORDS)) {
                 atmosphere = "indoor_ac";
                 keywords.add("ac");
-            } else if (containsAny(text, INDOOR_COZY_KEYWORDS)) {
+            } else if (containsAnyPositive(text, INDOOR_COZY_KEYWORDS)) {
                 atmosphere = "indoor_cozy";
             }
 
             // Ekstrak kata kunci spesifik tambahan (termasuk tubes/deadline/wifi/cafe -> BUG-SANTAP-020)
-            if (containsAny(text, Arrays.asList("nugas", "tugas", "tubes", "deadline", "skripsi", "belajar", "wifi", "wfc"))) {
+            if (containsAnyPositive(text, Arrays.asList("nugas", "tugas", "tubes", "deadline", "skripsi", "belajar", "wifi", "wfc"))) {
                 keywords.add("nugas");
                 if ("any".equals(atmosphere)) {
                     atmosphere = "indoor_cozy";
                 }
             }
-            if (containsAny(text, Arrays.asList("pedas", "pedes", "sambel", "sambal", "geprek", "penyet", "penyetan"))) {
+            if (containsAnyPositive(text, Arrays.asList("pedas", "pedes", "sambel", "sambal", "geprek", "penyet", "penyetan"))) {
                 keywords.add("pedas");
             }
-            if (containsAny(text, Arrays.asList("kopi", "ngopi", "kafe", "cafe", "wifi", "wfc"))) {
+            if (containsAnyPositive(text, Arrays.asList("kopi", "ngopi", "kafe", "cafe", "wifi", "wfc"))) {
                 keywords.add("kopi");
                 keywords.add("kafe");
             }
-            if (containsAny(text, Arrays.asList("traktir", "rame", "rame-rame", "kumpul", "nongkrong", "sidang"))) {
+            if (containsAnyPositive(text, Arrays.asList("traktir", "rame", "rame-rame", "kumpul", "nongkrong", "sidang"))) {
                 keywords.add("nongkrong");
             }
-            if (containsAny(text, Arrays.asList("manis", "es krim", "gelato"))) {
+            if (containsAnyPositive(text, Arrays.asList("manis", "es krim", "gelato"))) {
                 keywords.add("manis");
             }
         }
@@ -297,6 +323,69 @@ public class OfflineMoodLexicon {
             if (containsWordOrPhrase(text, keyword)) {
                 return true;
             }
+        }
+        return false;
+    }
+
+    private boolean containsAnyPositive(String text, List<String> keywords) {
+        if (text == null || keywords == null) {
+            return false;
+        }
+        for (String keyword : keywords) {
+            if (containsPositiveWordOrPhrase(text, keyword)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Pencocokan batas kata yang mengabaikan kemunculan yang didahului negasi Bahasa Indonesia
+     * dalam jendela <= 3 kata sebelum kata kunci (misal "jangan bakso", "batal ngopi", "gak makan pedas").
+     */
+    private boolean containsPositiveWordOrPhrase(String text, String keyword) {
+        if (text == null || keyword == null || keyword.isEmpty()) {
+            return false;
+        }
+        String regex = "(?<![\\p{L}\\p{Nd}])" + Pattern.quote(keyword) + "(?![\\p{L}\\p{Nd}])";
+        java.util.regex.Matcher matcher = Pattern.compile(regex).matcher(text);
+        while (matcher.find()) {
+            if (!isPrecededByNegation(text, matcher.start())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isPrecededByNegation(String text, int matchStart) {
+        if (matchStart <= 0) {
+            return false;
+        }
+        int lookbackStart = Math.max(0, matchStart - 36);
+        String prefix = text.substring(lookbackStart, matchStart);
+        // Jangan menyeberangi batas klausa (, . ! ? ; atau kata penghubung kontras "tapi"/"tetapi"/"malah")
+        int lastBreak = Math.max(
+                Math.max(prefix.lastIndexOf(','), prefix.lastIndexOf('.')),
+                Math.max(prefix.lastIndexOf(';'), Math.max(prefix.lastIndexOf('!'), prefix.lastIndexOf('?')))
+        );
+        if (lastBreak >= 0) {
+            prefix = prefix.substring(lastBreak + 1);
+        }
+        String[] rawTokens = prefix.trim().split("\\s+");
+        int checked = 0;
+        for (int i = rawTokens.length - 1; i >= 0 && checked < 3; i--) {
+            String tok = rawTokens[i].replaceAll("[^\\p{L}\\p{Nd}-]", "").toLowerCase(Locale.ROOT);
+            if (tok.isEmpty()) {
+                continue;
+            }
+            if ("tapi".equals(tok) || "tetapi".equals(tok) || "malah".equals(tok) || "butuh".equals(tok)
+                    || "pengen".equals(tok) || "mau".equals(tok) || "cari".equals(tok)) {
+                break;
+            }
+            if (NEGATION_MARKERS.contains(tok)) {
+                return true;
+            }
+            checked++;
         }
         return false;
     }

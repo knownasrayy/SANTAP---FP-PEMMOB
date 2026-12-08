@@ -137,12 +137,14 @@ public class LlmRequestResponse {
                 + "dengan bahasa Indonesia yang natural dan santai (seperti teman yang tahu banyak tempat makan enak, bukan robot). "
                 + "DILARANG keras mengulang pola kalimat pembuka yang sama untuk setiap tempat makan (misalnya dilarang menulis 'Cocok untuk suasana hati...' berulang-ulang). "
                 + "Setiap tempat WAJIB punya alasan unik yang menyebut karakter hidangan atau suasana khas tempat itu serta hubungannya dengan perasaan & cuaca pengguna. "
-                + "Gunakan HANYA tempat dari daftar kandidat yang diberikan (jangan mengarang tempat baru). "
+                + "Gunakan HANYA id tempat dari daftar kandidat yang diberikan (jangan mengarang tempat atau id baru). "
+                + "Array place_reasons WAJIB memuat SEMUA id kandidat yang diberikan secara lengkap (jika ada 6 kandidat, wajib tepat 6 objek sesuai id angkanya, tidak boleh kurang). "
+                + "Array follow_ups WAJIB memuat tepat 3 opsi lanjutan singkat, masing-masing 2 sampai 5 kata saja. "
                 + "Jangan gunakan tanda em dash. "
                 + "Balas HANYA 1 objek JSON valid tanpa markdown dengan skema persis:\n"
                 + "{\"assistant_reply\":\"balasan obrolan hangat 1-2 kalimat maks 38 kata\","
                 + "\"place_reasons\":[{\"id\":1,\"reason\":\"alasan unik 1 kalimat maks 24 kata\"}],"
-                + "\"follow_ups\":[\"opsi lanjutan singkat 2-5 kata\",\"opsi 2\",\"opsi 3\"]}";
+                + "\"follow_ups\":[\"opsi singkat 2-5 kata\",\"opsi kedua singkat\",\"opsi ketiga singkat\"]}";
     }
 
     /**
@@ -247,9 +249,11 @@ public class LlmRequestResponse {
                 lightCtx
         ));
 
-        sb.append("Kandidat tempat makan terbaik untuk diberi alasan unik (tulis alasan berbeda untuk tiap id):\n");
+        int limit = topPlaces != null ? Math.min(6, topPlaces.size()) : 0;
+        sb.append("Kandidat tempat makan terbaik (WAJIB tulis tepat ")
+                .append(limit)
+                .append(" alasan unik di place_reasons untuk SEMUA id berikut):\n");
         if (topPlaces != null) {
-            int limit = Math.min(5, topPlaces.size());
             for (int i = 0; i < limit; i++) {
                 ScoredPlace sp = topPlaces.get(i);
                 Place p = sp != null ? sp.place : null;

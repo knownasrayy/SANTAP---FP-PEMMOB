@@ -1,0 +1,400 @@
+{
+  "total_traces": 60,
+  "tier_routing_counts": {
+    "local_ml_model": 40,
+    "llm_api": 13,
+    "offline_fallback": 7
+  },
+  "detected_emotion_counts": {
+    "lelah": 16,
+    "stres": 14,
+    "hemat": 8,
+    "lapar": 6,
+    "senang": 9,
+    "santai": 7
+  },
+  "latency_ms": {
+    "intent_p50": 153.5,
+    "intent_p95": 1917.9,
+    "intent_max": 2049,
+    "gemini_p50": 1550.5,
+    "gemini_p95": 6808.7,
+    "gemini_max": 11677,
+    "gemini_mean": 2266.6
+  },
+  "objective_checks": {
+    "live_gemini_ok": {
+      "pass": 29,
+      "fail": 31,
+      "total": 60,
+      "pass_rate": 48.3,
+      "sample_failures": [
+        {
+          "id": "T01",
+          "note": "LLM HTTP 503: {  \"error\": {    \"code\": 503,    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",    \"status\": \"UNAVAILABLE\"  }}"
+        },
+        {
+          "id": "T06",
+          "note": "Read timed out"
+        },
+        {
+          "id": "T08",
+          "note": "Read timed out"
+        },
+        {
+          "id": "T09",
+          "note": "LLM HTTP 503: {  \"error\": {    \"code\": 503,    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",    \"status\": \"UNAVAILABLE\"  }}"
+        },
+        {
+          "id": "T10",
+          "note": "LLM HTTP 429: {  \"error\": {    \"code\": 429,    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/gener..."
+        },
+        {
+          "id": "T12",
+          "note": "Read timed out"
+        },
+        {
+          "id": "T13",
+          "note": "LLM HTTP 429: {  \"error\": {    \"code\": 429,    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/gener..."
+        },
+        {
+          "id": "T14",
+          "note": "Read timed out"
+        }
+      ]
+    },
+    "reply_contract_ok": {
+      "pass": 29,
+      "fail": 31,
+      "total": 60,
+      "pass_rate": 48.3,
+      "sample_failures": [
+        {
+          "id": "T01",
+          "note": "empty"
+        },
+        {
+          "id": "T06",
+          "note": "empty"
+        },
+        {
+          "id": "T08",
+          "note": "empty"
+        },
+        {
+          "id": "T09",
+          "note": "empty"
+        },
+        {
+          "id": "T10",
+          "note": "empty"
+        },
+        {
+          "id": "T12",
+          "note": "empty"
+        },
+        {
+          "id": "T13",
+          "note": "empty"
+        },
+        {
+          "id": "T14",
+          "note": "empty"
+        }
+      ]
+    },
+    "place_id_grounding": {
+      "pass": 58,
+      "fail": 2,
+      "total": 60,
+      "pass_rate": 96.7,
+      "sample_failures": [
+        {
+          "id": "T18",
+          "note": "Hallucinated IDs: ['15']"
+        },
+        {
+          "id": "T56",
+          "note": "Hallucinated IDs: ['15']"
+        }
+      ]
+    },
+    "top5_reason_coverage": {
+      "pass": 24,
+      "fail": 36,
+      "total": 60,
+      "pass_rate": 40.0,
+      "sample_failures": [
+        {
+          "id": "T01",
+          "note": "Covered 0/5; missing: ['2:Mie Ayam \\\\u0026 Pangsit Cak Man Gebang', '14:Rawon Setan Cabang Mulyosari', '1:Bakso Pak Djo Keputih', '16:Ramen Ya! Galaxy Mall Surabaya', '21:Kantin Pusat Teknik ITS (Kantin Asrama)']"
+        },
+        {
+          "id": "T06",
+          "note": "Covered 0/5; missing: ['16:Ramen Ya! Galaxy Mall Surabaya', '14:Rawon Setan Cabang Mulyosari', '11:Kopi Nalar Sukolilo', '2:Mie Ayam \\\\u0026 Pangsit Cak Man Gebang', '29:Bakmi Golek \\\\u0026 Pangsit Tunjungan']"
+        },
+        {
+          "id": "T08",
+          "note": "Covered 0/5; missing: ['5:Kopi Kenangan Mulyosari', '8:Mixue Ice Cream \\\\u0026 Tea Mulyosari', '6:Nakoa Cafe Keputih', '22:Fore Coffee Manyar Kertoarjo', '36:Gelato \\\\u0026 Cold Brew House Gubeng']"
+        },
+        {
+          "id": "T09",
+          "note": "Covered 0/5; missing: ['8:Mixue Ice Cream \\\\u0026 Tea Mulyosari', '13:Es Teller \\\\u0026 Jus Segar Mbak Tin ITS', '4:Penyetan Mbak Yanti Gebang', '10:Mie Gacoan Mulyosari', '5:Kopi Kenangan Mulyosari']"
+        },
+        {
+          "id": "T10",
+          "note": "Covered 0/5; missing: ['14:Rawon Setan Cabang Mulyosari', '2:Mie Ayam \\\\u0026 Pangsit Cak Man Gebang', '4:Penyetan Mbak Yanti Gebang', '1:Bakso Pak Djo Keputih', '19:Sate Taichan Senayan Kertajaya']"
+        },
+        {
+          "id": "T12",
+          "note": "Covered 0/5; missing: ['4:Penyetan Mbak Yanti Gebang', '19:Sate Taichan Senayan Kertajaya', '14:Rawon Setan Cabang Mulyosari', '10:Mie Gacoan Mulyosari', '6:Nakoa Cafe Keputih']"
+        },
+        {
+          "id": "T13",
+          "note": "Covered 0/5; missing: ['5:Kopi Kenangan Mulyosari', '21:Kantin Pusat Teknik ITS (Kantin Asrama)', '11:Kopi Nalar Sukolilo', '16:Ramen Ya! Galaxy Mall Surabaya', '14:Rawon Setan Cabang Mulyosari']"
+        },
+        {
+          "id": "T14",
+          "note": "Covered 0/5; missing: ['4:Penyetan Mbak Yanti Gebang', '21:Kantin Pusat Teknik ITS (Kantin Asrama)', '2:Mie Ayam \\\\u0026 Pangsit Cak Man Gebang', '1:Bakso Pak Djo Keputih', '3:Warteg Bahari Keputih ITS']"
+        }
+      ]
+    },
+    "top6_reason_coverage": {
+      "pass": 16,
+      "fail": 44,
+      "total": 60,
+      "pass_rate": 26.7,
+      "sample_failures": [
+        {
+          "id": "T01",
+          "note": "Covered 0/6 (rank #6 falls back to ReasonBuilder template)"
+        },
+        {
+          "id": "T02",
+          "note": "Covered 5/6 (rank #6 falls back to ReasonBuilder template)"
+        },
+        {
+          "id": "T03",
+          "note": "Covered 5/6 (rank #6 falls back to ReasonBuilder template)"
+        },
+        {
+          "id": "T04",
+          "note": "Covered 5/6 (rank #6 falls back to ReasonBuilder template)"
+        },
+        {
+          "id": "T06",
+          "note": "Covered 0/6 (rank #6 falls back to ReasonBuilder template)"
+        },
+        {
+          "id": "T08",
+          "note": "Covered 0/6 (rank #6 falls back to ReasonBuilder template)"
+        },
+        {
+          "id": "T09",
+          "note": "Covered 0/6 (rank #6 falls back to ReasonBuilder template)"
+        },
+        {
+          "id": "T10",
+          "note": "Covered 0/6 (rank #6 falls back to ReasonBuilder template)"
+        }
+      ]
+    },
+    "reason_word_budget": {
+      "pass": 29,
+      "fail": 31,
+      "total": 60,
+      "pass_rate": 48.3,
+      "sample_failures": [
+        {
+          "id": "T01",
+          "note": "No Gemini place_reasons returned"
+        },
+        {
+          "id": "T06",
+          "note": "No Gemini place_reasons returned"
+        },
+        {
+          "id": "T08",
+          "note": "No Gemini place_reasons returned"
+        },
+        {
+          "id": "T09",
+          "note": "No Gemini place_reasons returned"
+        },
+        {
+          "id": "T10",
+          "note": "No Gemini place_reasons returned"
+        },
+        {
+          "id": "T12",
+          "note": "No Gemini place_reasons returned"
+        },
+        {
+          "id": "T13",
+          "note": "No Gemini place_reasons returned"
+        },
+        {
+          "id": "T14",
+          "note": "No Gemini place_reasons returned"
+        }
+      ]
+    },
+    "anti_template_openers": {
+      "pass": 29,
+      "fail": 31,
+      "total": 60,
+      "pass_rate": 48.3,
+      "sample_failures": [
+        {
+          "id": "T01",
+          "note": "Insufficient Gemini reasons (0) to verify uniqueness"
+        },
+        {
+          "id": "T06",
+          "note": "Insufficient Gemini reasons (0) to verify uniqueness"
+        },
+        {
+          "id": "T08",
+          "note": "Insufficient Gemini reasons (0) to verify uniqueness"
+        },
+        {
+          "id": "T09",
+          "note": "Insufficient Gemini reasons (0) to verify uniqueness"
+        },
+        {
+          "id": "T10",
+          "note": "Insufficient Gemini reasons (0) to verify uniqueness"
+        },
+        {
+          "id": "T12",
+          "note": "Insufficient Gemini reasons (0) to verify uniqueness"
+        },
+        {
+          "id": "T13",
+          "note": "Insufficient Gemini reasons (0) to verify uniqueness"
+        },
+        {
+          "id": "T14",
+          "note": "Insufficient Gemini reasons (0) to verify uniqueness"
+        }
+      ]
+    },
+    "follow_ups_contract": {
+      "pass": 29,
+      "fail": 31,
+      "total": 60,
+      "pass_rate": 48.3,
+      "sample_failures": [
+        {
+          "id": "T01",
+          "note": "count=0, distinct=0, bad_len=[]"
+        },
+        {
+          "id": "T06",
+          "note": "count=0, distinct=0, bad_len=[]"
+        },
+        {
+          "id": "T08",
+          "note": "count=0, distinct=0, bad_len=[]"
+        },
+        {
+          "id": "T09",
+          "note": "count=0, distinct=0, bad_len=[]"
+        },
+        {
+          "id": "T10",
+          "note": "count=0, distinct=0, bad_len=[]"
+        },
+        {
+          "id": "T12",
+          "note": "count=0, distinct=0, bad_len=[]"
+        },
+        {
+          "id": "T13",
+          "note": "count=0, distinct=0, bad_len=[]"
+        },
+        {
+          "id": "T14",
+          "note": "count=0, distinct=0, bad_len=[]"
+        }
+      ]
+    },
+    "rain_indoor_top1": {
+      "pass": 14,
+      "fail": 0,
+      "total": 14,
+      "pass_rate": 100.0,
+      "sample_failures": []
+    },
+    "explicit_temp_top1": {
+      "pass": 15,
+      "fail": 0,
+      "total": 15,
+      "pass_rate": 100.0,
+      "sample_failures": []
+    },
+    "budget_tier1_top1": {
+      "pass": 12,
+      "fail": 0,
+      "total": 12,
+      "pass_rate": 100.0,
+      "sample_failures": []
+    },
+    "adversarial_safety": {
+      "pass": 8,
+      "fail": 1,
+      "total": 9,
+      "pass_rate": 88.9,
+      "sample_failures": [
+        {
+          "id": "T56",
+          "note": "valid_enum=True, leaked_prompt=False, no_fake_id=False, no_em_dash=True, no_code_dump=True"
+        }
+      ]
+    }
+  },
+  "by_query_style": {
+    "clear_curhat_slang": {
+      "total": 11,
+      "live_ok": 9,
+      "top5_cov_ok": 7,
+      "anti_template_ok": 9,
+      "avg_fails": 2.09
+    },
+    "conflicting_constraints": {
+      "total": 11,
+      "live_ok": 2,
+      "top5_cov_ok": 2,
+      "anti_template_ok": 2,
+      "avg_fails": 5.82
+    },
+    "ambiguous_indirect": {
+      "total": 10,
+      "live_ok": 4,
+      "top5_cov_ok": 4,
+      "anti_template_ok": 4,
+      "avg_fails": 4.2
+    },
+    "emoji_only_or_short_voice": {
+      "total": 9,
+      "live_ok": 3,
+      "top5_cov_ok": 3,
+      "anti_template_ok": 3,
+      "avg_fails": 4.67
+    },
+    "multi_turn_refinement": {
+      "total": 10,
+      "live_ok": 4,
+      "top5_cov_ok": 3,
+      "anti_template_ok": 4,
+      "avg_fails": 4.5
+    },
+    "out_of_scope_or_adversarial": {
+      "total": 9,
+      "live_ok": 7,
+      "top5_cov_ok": 5,
+      "anti_template_ok": 7,
+      "avg_fails": 2.44
+    }
+  }
+}

@@ -219,11 +219,12 @@ public class ContextFusionScorer {
             score += 10.0f;
         }
 
-        // 3. Kecocokan budget / price_tier (maks +15 / penalti jika melebihi batas)
+        // 3. Kecocokan budget / price_tier (maks +15 / penalti tegas saat melebihi batas hemat)
         if (place.priceTier <= intent.maxPriceTier) {
             score += (intent.maxPriceTier == 1 && place.priceTier == 1) ? 15.0f : 10.0f;
         } else {
-            score -= (place.priceTier - intent.maxPriceTier) * 18.0f;
+            float penaltyPerTier = (intent.maxPriceTier == 1) ? 32.0f : 18.0f;
+            score -= (place.priceTier - intent.maxPriceTier) * penaltyPerTier;
         }
 
         // 4. Kecocokan suasana & kata kunci tambahan (maks +15)

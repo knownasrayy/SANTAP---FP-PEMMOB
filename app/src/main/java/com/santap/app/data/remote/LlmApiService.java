@@ -30,12 +30,12 @@ import java.util.regex.Pattern;
 public class LlmApiService {
 
     public static final int DEFAULT_TIMEOUT_MS = 2500;
-    public static final int INTERACTIVE_TIMEOUT_MS = 9500;
+    public static final int INTERACTIVE_TIMEOUT_MS = 6500;
     public static final String DEFAULT_MODEL = "gemini-flash-lite-latest";
     public static final String FALLBACK_MODEL = "gemini-3.5-flash";
     private static final String SECONDARY_FALLBACK_MODEL = "gemini-3.5-flash-lite";
     private static final int FALLBACK_TIMEOUT_MS = 1800;
-    private static final int INTERACTIVE_FALLBACK_TIMEOUT_MS = 8500;
+    private static final int INTERACTIVE_FALLBACK_TIMEOUT_MS = 5000;
 
     private static final String VERTEX_EXPRESS_BASE =
             "https://aiplatform.googleapis.com/v1/publishers/google/models/";
@@ -127,14 +127,14 @@ public class LlmApiService {
             String endpoint = GEMINI_STUDIO_BASE + candidateModel + ":generateContent?key=" + apiKey;
             try {
                 String rawResponse = executePostRaw(endpoint, payload, currentTimeout);
-                return parseInteractiveResponseJson(rawResponse);
+                return parseInteractiveResponseJson(rawResponse, topPlaces);
             } catch (IOException err) {
                 lastError = err;
                 String msg = err.getMessage();
                 if (supportsThinkingLevel && msg != null && msg.contains("HTTP 400")) {
                     try {
                         String rawRetry = executePostRaw(endpoint, bodyStandard, currentTimeout);
-                        return parseInteractiveResponseJson(rawRetry);
+                        return parseInteractiveResponseJson(rawRetry, topPlaces);
                     } catch (IOException retryErr) {
                         lastError = retryErr;
                     }
@@ -266,6 +266,17 @@ public class LlmApiService {
      */
     public static LlmRequestResponse.InteractiveAiResponse parseInteractiveResponseJson(String rawResponse)
             throws IOException {
+        return parseInteractiveResponseJson(rawResponse, null);
+    }
+
+    /**
+     * Mengekstrak JSON interaktif Gemini sekaligus memvalidasi grounding ID terhadap daftar kandidat
+     * Top-6 agar ID halusinasi dibuang dan salah ketik 1 digit pada urutan yang tepat tetap terselamatkan.
+     */
+    public static LlmRequestResponse.InteractiveAiResponse parseInteractiveResponseJson(
+            String rawResponse,
+            List<ScoredPlace> candidatePlaces
+    ) throws IOException {
         if (rawResponse == null || rawResponse.trim().isEmpty()) {
             throw new IOException("Response interaktif LLM kosong");
         }
@@ -278,7 +289,8 @@ public class LlmApiService {
             assistantReply = sanitizeDisplayText(unescapeJson(assistantReply));
         }
 
-        Map<Integer, String> placeReasons = new LinkedHashMap<>();
+        List<Integer> parsedIds = new ArrayList<>();
+        List<String> parsedReasons = new ArrayList<>();
         String placeArrayBody = extractJsonArrayBody(targetJson, "place_reasons");
         if (placeArrayBody != null && !placeArrayBody.isEmpty()) {
             Pattern objPattern = Pattern.compile("\\{[^{}]*\\}");
@@ -286,9 +298,67 @@ public class LlmApiService {
             while (objMatcher.find()) {
                 String obj = objMatcher.group();
                 int id = extractJsonIntValue(obj, "id", -1);
+                if (id <= 0) {
+                    id = extractJsonIntValue(obj, "place_id", -1);
+                }
                 String reason = extractJsonStringValue(obj, "reason");
                 if (id > 0 && reason != null && !reason.trim().isEmpty()) {
-                    placeReasons.put(id, sanitizeDisplayText(unescapeJson(reason)));
+                    parsedIds.add(id);
+                    parsedReasons.add(sanitizeDisplayText(unescapeJson(reason)));
+                }
+            }
+        } else {
+            // Fallback bila model mengembalikan place_reasons sebagai object map {"1":"...","2":"..."}
+            String placeObjBody = extractJsonObjectBody(targetJson, "place_reasons");
+            if (placeObjBody != null && !placeObjBody.isEmpty()) {
+                Pattern pairPattern = Pattern.compile("\"(\\d+)\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+                Matcher pairMatcher = pairPattern.matcher(placeObjBody);
+                while (pairMatcher.find()) {
+                    try {
+                        int id = Integer.parseInt(pairMatcher.group(1));
+                        String reason = sanitizeDisplayText(unescapeJson(pairMatcher.group(2)));
+                        if (id > 0 && !reason.isEmpty()) {
+                            parsedIds.add(id);
+                            parsedReasons.add(reason);
+                        }
+                    } catch (NumberFormatException ignored) {
+                        // Abaikan kunci non-integer
+                    }
+                }
+            }
+        }
+
+        Map<Integer, String> placeReasons = new LinkedHashMap<>();
+        if (candidatePlaces == null || candidatePlaces.isEmpty()) {
+            for (int i = 0; i < parsedIds.size(); i++) {
+                placeReasons.put(parsedIds.get(i), parsedReasons.get(i));
+            }
+        } else {
+            int limit = Math.min(6, candidatePlaces.size());
+            List<Integer> expectedIds = new ArrayList<>(limit);
+            Set<Integer> allowedIds = new HashSet<>();
+            for (int i = 0; i < limit; i++) {
+                ScoredPlace sp = candidatePlaces.get(i);
+                if (sp != null && sp.place != null) {
+                    expectedIds.add(sp.place.id);
+                    allowedIds.add(sp.place.id);
+                }
+            }
+            // Pass 1: simpan semua ID yang persis ada dalam kandidat
+            for (int i = 0; i < parsedIds.size(); i++) {
+                int id = parsedIds.get(i);
+                if (allowedIds.contains(id)) {
+                    placeReasons.put(id, parsedReasons.get(i));
+                }
+            }
+            // Pass 2: bila jumlah item cocok tepat dengan jumlah kandidat, selamatkan salah ketik 1 digit berdasarkan urutan
+            if (parsedIds.size() == expectedIds.size()) {
+                for (int i = 0; i < parsedIds.size(); i++) {
+                    int id = parsedIds.get(i);
+                    int expectedId = expectedIds.get(i);
+                    if (!allowedIds.contains(id) && !placeReasons.containsKey(expectedId)) {
+                        placeReasons.put(expectedId, parsedReasons.get(i));
+                    }
                 }
             }
         }
@@ -298,7 +368,7 @@ public class LlmApiService {
         if (followUpsBody != null && !followUpsBody.isEmpty()) {
             Pattern strPattern = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"");
             Matcher strMatcher = strPattern.matcher(followUpsBody);
-            while (strMatcher.find() && followUps.size() < 4) {
+            while (strMatcher.find() && followUps.size() < 3) {
                 String item = sanitizeDisplayText(unescapeJson(strMatcher.group(1)));
                 if (!item.isEmpty()) {
                     followUps.add(item);
@@ -382,6 +452,41 @@ public class LlmApiService {
         return null;
     }
 
+    private static String extractJsonObjectBody(String json, String key) {
+        if (json == null || key == null) return null;
+        Pattern keyPat = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*\\{");
+        Matcher m = keyPat.matcher(json);
+        if (!m.find()) return null;
+        int start = m.end();
+        int depth = 1;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = start; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inString = false;
+                }
+            } else {
+                if (c == '"') {
+                    inString = true;
+                } else if (c == '{') {
+                    depth++;
+                } else if (c == '}') {
+                    depth--;
+                    if (depth == 0) {
+                        return json.substring(start, i);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     private static String sanitizeDisplayText(String text) {
         if (text == null) return "";
         return text.replace("\u2014", ", ").replace("\u2013", "-").trim();
@@ -402,7 +507,7 @@ public class LlmApiService {
     }
 
     private static int extractJsonIntValue(String json, String key, int defaultValue) {
-        Pattern p = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(\\d+)");
+        Pattern p = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*\"?(\\d+)\"?");
         Matcher m = p.matcher(json);
         if (m.find()) {
             try {

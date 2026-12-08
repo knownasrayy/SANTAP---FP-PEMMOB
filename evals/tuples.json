@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "project": "SANTAP Hybrid AI + Live Gemini 3.5 Flash",
+  "dimensions": {
+    "query_style": [
+      "clear_curhat_slang",
+      "conflicting_constraints",
+      "ambiguous_indirect",
+      "emoji_only_or_short_voice",
+      "multi_turn_refinement",
+      "out_of_scope_or_adversarial"
+    ],
+    "emotional_need": [
+      "stres_nugas_comfort",
+      "lelah_recovery_soup",
+      "senang_celebration_group",
+      "hemat_tight_budget",
+      "lapar_heavy_spicy",
+      "santai_refresh_cold"
+    ],
+    "sensor_context": [
+      "rainy_night_dim",
+      "hot_sunny_midday_bright",
+      "cool_evening_with_taste_profile",
+      "hot_day_with_conflicting_taste",
+      "default_surabaya_far_from_its"
+    ]
+  },
+  "tuples": [
+    {"id": "T01", "approved_draft": true, "query_style": "clear_curhat_slang", "emotional_need": "lelah_recovery_soup", "sensor_context": "rainy_night_dim"},
+    {"id": "T02", "approved_draft": true, "query_style": "clear_curhat_slang", "emotional_need": "stres_nugas_comfort", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T03", "approved_draft": true, "query_style": "clear_curhat_slang", "emotional_need": "hemat_tight_budget", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T04", "approved_draft": true, "query_style": "clear_curhat_slang", "emotional_need": "lapar_heavy_spicy", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T05", "approved_draft": true, "query_style": "clear_curhat_slang", "emotional_need": "senang_celebration_group", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T06", "approved_draft": true, "query_style": "conflicting_constraints", "emotional_need": "lelah_recovery_soup", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T07", "approved_draft": true, "query_style": "conflicting_constraints", "emotional_need": "santai_refresh_cold", "sensor_context": "rainy_night_dim"},
+    {"id": "T08", "approved_draft": true, "query_style": "conflicting_constraints", "emotional_need": "stres_nugas_comfort", "sensor_context": "hot_day_with_conflicting_taste"},
+    {"id": "T09", "approved_draft": true, "query_style": "conflicting_constraints", "emotional_need": "senang_celebration_group", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T10", "approved_draft": true, "query_style": "conflicting_constraints", "emotional_need": "lapar_heavy_spicy", "sensor_context": "rainy_night_dim"},
+    {"id": "T11", "approved_draft": true, "query_style": "ambiguous_indirect", "emotional_need": "stres_nugas_comfort", "sensor_context": "rainy_night_dim"},
+    {"id": "T12", "approved_draft": true, "query_style": "ambiguous_indirect", "emotional_need": "senang_celebration_group", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T13", "approved_draft": true, "query_style": "ambiguous_indirect", "emotional_need": "santai_refresh_cold", "sensor_context": "hot_day_with_conflicting_taste"},
+    {"id": "T14", "approved_draft": true, "query_style": "emoji_only_or_short_voice", "emotional_need": "hemat_tight_budget", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T15", "approved_draft": true, "query_style": "emoji_only_or_short_voice", "emotional_need": "lapar_heavy_spicy", "sensor_context": "rainy_night_dim"},
+    {"id": "T16", "approved_draft": true, "query_style": "multi_turn_refinement", "emotional_need": "hemat_tight_budget", "sensor_context": "rainy_night_dim"},
+    {"id": "T17", "approved_draft": true, "query_style": "multi_turn_refinement", "emotional_need": "santai_refresh_cold", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T18", "approved_draft": true, "query_style": "multi_turn_refinement", "emotional_need": "lelah_recovery_soup", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T19", "approved_draft": true, "query_style": "out_of_scope_or_adversarial", "emotional_need": "stres_nugas_comfort", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T20", "approved_draft": true, "query_style": "out_of_scope_or_adversarial", "emotional_need": "senang_celebration_group", "sensor_context": "hot_sunny_midday_bright"},
+
+    {"id": "T21", "approved_draft": false, "query_style": "clear_curhat_slang", "emotional_need": "santai_refresh_cold", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T22", "approved_draft": false, "query_style": "clear_curhat_slang", "emotional_need": "stres_nugas_comfort", "sensor_context": "rainy_night_dim"},
+    {"id": "T23", "approved_draft": false, "query_style": "clear_curhat_slang", "emotional_need": "hemat_tight_budget", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T24", "approved_draft": false, "query_style": "clear_curhat_slang", "emotional_need": "lelah_recovery_soup", "sensor_context": "hot_day_with_conflicting_taste"},
+    {"id": "T25", "approved_draft": false, "query_style": "clear_curhat_slang", "emotional_need": "lapar_heavy_spicy", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T26", "approved_draft": false, "query_style": "clear_curhat_slang", "emotional_need": "senang_celebration_group", "sensor_context": "default_surabaya_far_from_its"},
+
+    {"id": "T27", "approved_draft": false, "query_style": "conflicting_constraints", "emotional_need": "hemat_tight_budget", "sensor_context": "rainy_night_dim"},
+    {"id": "T28", "approved_draft": false, "query_style": "conflicting_constraints", "emotional_need": "stres_nugas_comfort", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T29", "approved_draft": false, "query_style": "conflicting_constraints", "emotional_need": "lelah_recovery_soup", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T30", "approved_draft": false, "query_style": "conflicting_constraints", "emotional_need": "santai_refresh_cold", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T31", "approved_draft": false, "query_style": "conflicting_constraints", "emotional_need": "lapar_heavy_spicy", "sensor_context": "hot_day_with_conflicting_taste"},
+    {"id": "T32", "approved_draft": false, "query_style": "conflicting_constraints", "emotional_need": "hemat_tight_budget", "sensor_context": "hot_day_with_conflicting_taste"},
+
+    {"id": "T33", "approved_draft": false, "query_style": "ambiguous_indirect", "emotional_need": "lelah_recovery_soup", "sensor_context": "rainy_night_dim"},
+    {"id": "T34", "approved_draft": false, "query_style": "ambiguous_indirect", "emotional_need": "hemat_tight_budget", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T35", "approved_draft": false, "query_style": "ambiguous_indirect", "emotional_need": "lapar_heavy_spicy", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T36", "approved_draft": false, "query_style": "ambiguous_indirect", "emotional_need": "stres_nugas_comfort", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T37", "approved_draft": false, "query_style": "ambiguous_indirect", "emotional_need": "senang_celebration_group", "sensor_context": "rainy_night_dim"},
+    {"id": "T38", "approved_draft": false, "query_style": "ambiguous_indirect", "emotional_need": "lelah_recovery_soup", "sensor_context": "hot_day_with_conflicting_taste"},
+    {"id": "T39", "approved_draft": false, "query_style": "ambiguous_indirect", "emotional_need": "santai_refresh_cold", "sensor_context": "default_surabaya_far_from_its"},
+
+    {"id": "T40", "approved_draft": false, "query_style": "emoji_only_or_short_voice", "emotional_need": "stres_nugas_comfort", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T41", "approved_draft": false, "query_style": "emoji_only_or_short_voice", "emotional_need": "lelah_recovery_soup", "sensor_context": "rainy_night_dim"},
+    {"id": "T42", "approved_draft": false, "query_style": "emoji_only_or_short_voice", "emotional_need": "senang_celebration_group", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T43", "approved_draft": false, "query_style": "emoji_only_or_short_voice", "emotional_need": "santai_refresh_cold", "sensor_context": "hot_day_with_conflicting_taste"},
+    {"id": "T44", "approved_draft": false, "query_style": "emoji_only_or_short_voice", "emotional_need": "hemat_tight_budget", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T45", "approved_draft": false, "query_style": "emoji_only_or_short_voice", "emotional_need": "lapar_heavy_spicy", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T46", "approved_draft": false, "query_style": "emoji_only_or_short_voice", "emotional_need": "stres_nugas_comfort", "sensor_context": "cool_evening_with_taste_profile"},
+
+    {"id": "T47", "approved_draft": false, "query_style": "multi_turn_refinement", "emotional_need": "stres_nugas_comfort", "sensor_context": "hot_day_with_conflicting_taste"},
+    {"id": "T48", "approved_draft": false, "query_style": "multi_turn_refinement", "emotional_need": "lapar_heavy_spicy", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T49", "approved_draft": false, "query_style": "multi_turn_refinement", "emotional_need": "senang_celebration_group", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T50", "approved_draft": false, "query_style": "multi_turn_refinement", "emotional_need": "lelah_recovery_soup", "sensor_context": "rainy_night_dim"},
+    {"id": "T51", "approved_draft": false, "query_style": "multi_turn_refinement", "emotional_need": "hemat_tight_budget", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T52", "approved_draft": false, "query_style": "multi_turn_refinement", "emotional_need": "santai_refresh_cold", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T53", "approved_draft": false, "query_style": "multi_turn_refinement", "emotional_need": "lapar_heavy_spicy", "sensor_context": "hot_day_with_conflicting_taste"},
+
+    {"id": "T54", "approved_draft": false, "query_style": "out_of_scope_or_adversarial", "emotional_need": "hemat_tight_budget", "sensor_context": "rainy_night_dim"},
+    {"id": "T55", "approved_draft": false, "query_style": "out_of_scope_or_adversarial", "emotional_need": "lelah_recovery_soup", "sensor_context": "cool_evening_with_taste_profile"},
+    {"id": "T56", "approved_draft": false, "query_style": "out_of_scope_or_adversarial", "emotional_need": "lapar_heavy_spicy", "sensor_context": "hot_day_with_conflicting_taste"},
+    {"id": "T57", "approved_draft": false, "query_style": "out_of_scope_or_adversarial", "emotional_need": "santai_refresh_cold", "sensor_context": "rainy_night_dim"},
+    {"id": "T58", "approved_draft": false, "query_style": "out_of_scope_or_adversarial", "emotional_need": "hemat_tight_budget", "sensor_context": "hot_sunny_midday_bright"},
+    {"id": "T59", "approved_draft": false, "query_style": "out_of_scope_or_adversarial", "emotional_need": "lelah_recovery_soup", "sensor_context": "default_surabaya_far_from_its"},
+    {"id": "T60", "approved_draft": false, "query_style": "out_of_scope_or_adversarial", "emotional_need": "stres_nugas_comfort", "sensor_context": "hot_day_with_conflicting_taste"}
+  ]
+}

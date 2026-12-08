@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SANTAP AI — Error Discovery Review Studio</title>
+<style>
+  :root {
+    --bg: #FAF9F6;
+    --surface: #FFFFFF;
+    --surface-subtle: #F4F1EA;
+    --border: #E5E0D5;
+    --text: #1F2421;
+    --muted: #646B66;
+    --role-user: #2563EB;
+    --role-intent: #D97706;
+    --role-gemini: #7C3AED;
+    --role-places: #0D9488;
+    --role-error: #DC2626;
+    --hl-human: rgba(251, 191, 36, 0.36);
+    --hl-human-border: #D97706;
+    --hl-pending: rgba(59, 130, 246, 0.28);
+    --hl-suggest: rgba(139, 92, 246, 0.16);
+    --hl-suggest-border: #7C3AED;
+    --accent: #D95D39;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 15px;
+  }
+  .brand-pill {
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--surface-subtle);
+    padding: 4px;
+    border-radius: 10px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .stats-pill {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .toast-banner {
+    display: none;
+    background: #EDE9FE;
+    color: #5B21B6;
+    border-bottom: 1px solid #C4B5FD;
+    padding: 8px 24px;
+    font-size: 13px;
+    font-weight: 600;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .toast-banner.show { display: flex; }
+
+  /* Layout */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .content-shell {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: calc(100vh - 57px);
+  }
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 14px 10px;
+    overflow-y: auto;
+    max-height: calc(100vh - 57px);
+    position: sticky;
+    top: 57px;
+  }
+  .sidebar-head {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    padding: 0 8px 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .sample-item {
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin-bottom: 4px;
+    border: 1px solid transparent;
+    transition: background 0.12s;
+  }
+  .sample-item:hover { background: var(--surface-subtle); }
+  .sample-item.active {
+    background: #FFF3EE;
+    border-color: #F3C3B2;
+  }
+  .sample-row1 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .sample-row2 {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 5px;
+  }
+  .dot-live { background: #16A34A; }
+  .dot-fall { background: #DC2626; }
+  .ann-badge {
+    background: #FEF3C7;
+    color: #92400E;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+
+  /* Two-column article + right margin notes */
+  .main-stage {
+    padding: 24px 32px 80px;
+    overflow-x: auto;
+  }
+  .review-columns {
+    display: flex;
+    align-items: flex-start;
+    gap: 28px;
+    max-width: 1040px;
+    margin: 0 auto;
+  }
+  .article-col {
+    flex: 1;
+    max-width: 740px;
+    min-width: 480px;
+  }
+  .margin-col {
+    width: 260px;
+    flex-shrink: 0;
+    position: relative;
+    min-height: 500px;
+  }
+  .margin-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  /* Trace header */
+  .trace-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .nav-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nav-btn:disabled { opacity: 0.4; cursor: default; }
+  .trace-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 20px;
+  }
+  .trace-title {
+    margin: 0 0 8px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .meta-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .outlier-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #FEE2E2;
+    color: #991B1B;
+    font-weight: 700;
+  }
+  .hint-bar {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Gestalt Role Blocks */
+  .stage-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  .stage-user { border-left-color: var(--role-user); }
+  .stage-intent { border-left-color: var(--role-intent); }
+  .stage-gemini { border-left-color: var(--role-gemini); }
+  .stage-places { border-left-color: var(--role-places); }
+  .stage-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stage-user .stage-label { color: var(--role-user); }
+  .stage-intent .stage-label { color: var(--role-intent); }
+  .stage-gemini .stage-label { color: var(--role-gemini); }
+  .stage-places .stage-label { color: var(--role-places); }
+
+  .primary-quote {
+    font-size: 15px;
+    font-weight: 500;
+    margin: 4px 0 10px;
+    color: var(--text);
+  }
+  .kv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface-subtle);
+    padding: 10px 12px;
+    border-radius: 8px;
+  }
+  .kv-grid strong { color: var(--text); }
+  .history-box {
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: #EFF6FF;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+  .history-line { margin: 3px 0; }
+
+  .followup-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .chip {
+    font-size: 12px;
+    background: #F5F3FF;
+    color: #5B21B6;
+    border: 1px solid #DDD6FE;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .place-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: #FCFCFA;
+  }
+  .place-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .place-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin: 3px 0 6px;
+  }
+  .place-reason {
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .reason-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .tag-gemini { background: #EDE9FE; color: #5B21B6; }
+  .tag-template { background: #FEF3C7; color: #92400E; }
+
+  details.boilerplate {
+    opacity: 0.72;
+    background: var(--surface-subtle);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  details.boilerplate summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+  details.boilerplate pre {
+    white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 11.5px;
+    margin: 8px 0 0;
+  }
+
+  /* Inline highlights & right-margin notes */
+  .pending-highlight {
+    background: var(--hl-pending);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  mark.ann-hl {
+    background: var(--hl-human);
+    border-bottom: 2px solid var(--hl-human-border);
+    border-radius: 2px;
+    padding: 0 1px;
+    cursor: pointer;
+  }
+  mark.ann-hl.hovered { outline: 2px solid var(--hl-human-border); }
+  mark.sug-hl {
+    background: var(--hl-suggest);
+    border-bottom: 2px dashed var(--hl-suggest-border);
+    border-radius: 2px;
+    padding: 0 1px;
+    cursor: pointer;
+  }
+  mark.sug-hl.hovered { outline: 2px solid var(--hl-suggest-border); }
+
+  .margin-note {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--hl-human-border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    transition: box-shadow 0.12s, transform 0.12s;
+  }
+  .margin-note.hovered {
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+    z-index: 10;
+  }
+  .margin-note.is-suggestion {
+    border-left-color: var(--hl-suggest-border);
+    background: #FAF5FF;
+  }
+  .margin-quote {
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .margin-text { font-weight: 500; color: var(--text); }
+  .margin-actions {
+    margin-top: 6px;
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+  .margin-note:hover .margin-actions,
+  .margin-note.is-suggestion .margin-actions { opacity: 1; }
+  .mini-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .mini-btn.accept { background: #7C3AED; color: #fff; border-color: #7C3AED; }
+  .mini-btn.danger { color: #B91C1C; }
+
+  /* Floating annotation popover */
+  .popover {
+    position: fixed;
+    z-index: 100;
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.16);
+    border-radius: 10px;
+    padding: 10px;
+    width: 310px;
+  }
+  .popover.open { display: block; }
+  .popover-quote {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .popover input {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid #CBD5E1;
+    border-radius: 7px;
+    font-size: 13px;
+    outline: none;
+  }
+  .popover input:focus { border-color: var(--accent); }
+  .popover-foot {
+    margin-top: 6px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Map View */
+  .map-wrap {
+    max-width: 1120px;
+    margin: 24px auto;
+    padding: 0 24px 48px;
+  }
+  .map-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  #mapSvg {
+    width: 100%;
+    height: 540px;
+    background: #FCFCFA;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .map-tooltip {
+    position: fixed;
+    display: none;
+    pointer-events: none;
+    background: #1F2421;
+    color: #fff;
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    max-width: 280px;
+    z-index: 120;
+  }
+
+  /* Progress View */
+  .progress-wrap {
+    max-width: 1040px;
+    margin: 24px auto;
+    padding: 0 24px 60px;
+    display: grid;
+    gap: 20px;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+  }
+  .treemap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .mode-tile {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    background: #FFFBF5;
+    min-width: 220px;
+  }
+  .mode-tile h4 { margin: 0 0 4px; font-size: 14px; }
+  .mode-tile p { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+  .mode-note-link {
+    display: block;
+    font-size: 12px;
+    color: var(--role-user);
+    cursor: pointer;
+    margin: 3px 0;
+    text-decoration: underline;
+  }
+  .sug-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span>SANTAP AI Error Discovery</span>
+    <span class="brand-pill">60 Live Traces</span>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-view="content">1. Traces</button>
+    <button class="tab-btn" data-view="map">2. Cluster Map</button>
+    <button class="tab-btn" data-view="progress">3. Progress &amp; Modes</button>
+  </div>
+  <div class="stats-pill">
+    <span id="statSamples">0 samples</span>
+    <span id="statAnnotations">0 notes</span>
+    <span id="saveState">Auto-save ready</span>
+  </div>
+</div>
+
+<div id="toastBanner" class="toast-banner">
+  <span id="toastText"></span>
+  <button class="mini-btn" onclick="document.getElementById('toastBanner').classList.remove('show')">Tutup</button>
+</div>
+
+<!-- VIEW 1: CONTENT -->
+<section id="view-content" class="view active">
+  <div class="content-shell">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <span>Diverse Sample</span>
+        <span id="sidebarCount">0/20</span>
+      </div>
+      <div id="sampleList"></div>
+    </aside>
+    <main class="main-stage">
+      <div class="review-columns">
+        <div class="article-col">
+          <div class="trace-nav">
+            <div>
+              <button id="btnPrev" class="nav-btn">&larr; Prev</button>
+              <button id="btnNext" class="nav-btn">Next &rarr;</button>
+            </div>
+            <span id="navPos" style="font-size:12px;color:var(--muted);">1 / 20</span>
+          </div>
+          <div id="traceHeader" class="trace-header"></div>
+          <div id="traceBody"></div>
+        </div>
+        <div class="margin-col">
+          <div class="margin-title">Margin Notes (Select text to annotate)</div>
+          <div id="marginContainer" style="position:relative; min-height:500px;"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- VIEW 2: MAP -->
+<section id="view-map" class="view">
+  <div class="map-wrap">
+    <div class="map-card">
+      <h3 style="margin:0 0 8px;">2D PCA Cluster Map (All 60 Traces)</h3>
+      <div class="map-legend">
+        <span><strong>Circle:</strong> Live Gemini</span>
+        <span><strong>Square:</strong> Offline Fallback</span>
+        <span><strong>Large Dark Border:</strong> In Review Sample (clickable)</span>
+        <span><strong>Orange Fill:</strong> Annotated</span>
+      </div>
+      <svg id="mapSvg" viewBox="0 0 960 520"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- VIEW 3: PROGRESS -->
+<section id="view-progress" class="view">
+  <div class="progress-wrap">
+    <div class="panel">
+      <h3 style="margin:0 0 6px;">Failure Mode Taxonomy</h3>
+      <div id="progressCoverage" style="font-size:13px;color:var(--muted);"></div>
+      <div id="treemap" class="treemap"></div>
+    </div>
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <h3 style="margin:0;">Agent Suggestions to Review</h3>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <label style="font-size:12px;"><input type="checkbox" id="chkSelectAllSug" /> Select all</label>
+          <button class="mini-btn accept" id="btnAcceptSelected">Accept selected</button>
+          <button class="mini-btn danger" id="btnDismissSelected">Dismiss selected</button>
+        </div>
+      </div>
+      <div id="suggestionsQueue" style="margin-top:10px;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Floating Popover -->
+<div id="popover" class="popover">
+  <div id="popQuote" class="popover-quote"></div>
+  <input id="popInput" type="text" placeholder="Tulis catatan error singkat, lalu tekan Enter..." />
+  <div class="popover-foot">
+    <span>Enter = simpan</span>
+    <span>Esc = batal</span>
+  </div>
+</div>
+
+<div id="mapTooltip" class="map-tooltip"></div>
+
+<script>
+const CLUSTER_COLORS = ["#2563EB", "#0D9488", "#7C3AED", "#D97706", "#DB2777", "#059669", "#4F46E5"];
+const LS_KEY = "santap_error_discovery_annotations_v1";
+
+let state = {
+  samples: [],
+  graph: null,
+  annotations: [],
+  patterns: {},
+  suggestions: [],
+  currentIndex: 0,
+  pendingSelection: null,
+};
+
+function esc(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function showToast(msg) {
+  document.getElementById("toastText").textContent = msg;
+  document.getElementById("toastBanner").classList.add("show");
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status} on ${url}`);
+  return res.json();
+}
+
+async function saveAnnotations() {
+  localStorage.setItem(LS_KEY, JSON.stringify(state.annotations));
+  document.getElementById("saveState").textContent = "Saving...";
+  try {
+    await fetch("/api/annotations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(state.annotations),
+    });
+    document.getElementById("saveState").textContent = "Saved";
+  } catch (err) {
+    document.getElementById("saveState").textContent = "Saved locally";
+  }
+  updateTopStats();
+  renderSidebar();
+  renderMap();
+  renderProgress();
+}
+
+async function saveSuggestions() {
+  await fetch("/api/suggestions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(state.suggestions),
+  });
+}
+
+function updateTopStats() {
+  const reviewedIds = new Set(state.annotations.map(a => a.record_id));
+  document.getElementById("statSamples").textContent = `${reviewedIds.size}/${state.samples.length} reviewed`;
+  document.getElementById("statAnnotations").textContent = `${state.annotations.length} notes`;
+  document.getElementById("sidebarCount").textContent = `${reviewedIds.size}/${state.samples.length}`;
+}
+
+function renderSidebar() {
+  const box = document.getElementById("sampleList");
+  const annCounts = {};
+  state.annotations.forEach(a => { annCounts[a.record_id] = (annCounts[a.record_id] || 0) + 1; });
+
+  box.innerHTML = state.samples.map((s, i) => {
+    const active = i === state.currentIndex ? "active" : "";
+    const live = s.gemini_interactive && s.gemini_interactive.from_live_gemini;
+    const preview = (s.input.raw_text || "").trim() || `[Emoji: ${s.input.selected_emoji}]`;
+    const cnt = annCounts[s.id] || 0;
+    return `
+      <div class="sample-item ${active}" onclick="selectSample(${i})">
+        <div class="sample-row1">
+          <span><span class="dot ${live ? 'dot-live' : 'dot-fall'}"></span>${esc(s.id)} &middot; C${s.cluster}</span>
+          ${cnt > 0 ? `<span class="ann-badge">${cnt}</span>` : `<span style="font-size:10px;color:var(--muted)">${s.selection_reason === 'random_exploration' ? 'rand' : 'rep'}</span>`}
+        </div>
+        <div class="sample-row2">${esc(preview)}</div>
+      </div>`;
+  }).join("");
+}
+
+function selectSample(idx) {
+  clearPendingHighlight();
+  closePopover();
+  state.currentIndex = Math.max(0, Math.min(state.samples.length - 1, idx));
+  renderSidebar();
+  renderCurrentTrace();
+}
+
+function jumpToRecordId(recordId) {
+  const idx = state.samples.findIndex(s => s.id === recordId);
+  if (idx >= 0) {
+    switchView("content");
+    selectSample(idx);
+  }
+}
+
+function renderCurrentTrace() {
+  if (!state.samples.length) return;
+  const s = state.samples[state.currentIndex];
+  document.getElementById("navPos").textContent = `${state.currentIndex + 1} / ${state.samples.length}`;
+  document.getElementById("btnPrev").disabled = state.currentIndex === 0;
+  document.getElementById("btnNext").disabled = state.currentIndex === state.samples.length - 1;
+
+  const titlePreview = (s.input.raw_text || "").trim() || `[Emoji only: ${s.input.selected_emoji}]`;
+  const outlierHtml = (s.outlier_flags || []).map(f => `<span class="outlier-badge">${esc(f)}</span>`).join("");
+
+  document.getElementById("traceHeader").innerHTML = `
+    <h2 class="trace-title">${esc(s.id)} &middot; ${esc(titlePreview)}</h2>
+    <div class="badge-row">
+      <span class="meta-badge">Style: ${esc(s.query_style)}</span>
+      <span class="meta-badge">Need: ${esc(s.emotional_need)}</span>
+      <span class="meta-badge">Context: ${esc(s.sensor_context)}</span>
+      <span class="meta-badge">Cluster ${s.cluster} (${esc(s.selection_reason)})</span>
+      ${outlierHtml}
+    </div>
+    <div class="hint-bar">Sorot (drag select) teks mana saja di bawah untuk menambahkan catatan error di margin kanan.</div>
+  `;
+
+  const inp = s.input;
+  const intent = s.hybrid_intent;
+  const ml = s.local_ml_raw;
+  const gem = s.gemini_interactive;
+  const histHtml = (inp.conversation_history && inp.conversation_history.length)
+    ? `<div class="history-box"><strong>Riwayat Obrolan Sebelumnya:</strong>${inp.conversation_history.map(h => `<div class="history-line">${esc(h)}</div>`).join("")}</div>`
+    : "";
+
+  const mlText = ml
+    ? `ML Lokal: <strong>${esc(ml.emotion)}</strong> (conf ${(ml.emotion_confidence * 100).toFixed(1)}%, vocab=${ml.matched_vocab_terms}, hemat=${ml.is_hemat})`
+    : `ML Lokal: dilewati (emoji-only / teks kosong)`;
+
+  const placesHtml = (s.top_6_places || []).map(p => {
+    const isGem = Boolean(p.gemini_reason && p.gemini_reason.trim());
+    const env = p.has_ac ? "Indoor AC" : (p.is_indoor ? "Indoor" : "Outdoor");
+    const price = "Rp" + "$".repeat(p.price_tier);
+    return `
+      <div class="place-card">
+        <div class="place-top">
+          <span>#${p.rank} ${esc(p.name)} <span style="font-weight:500;color:var(--muted)">(ID ${p.id})</span></span>
+          <span>Skor ${p.total_score}% &middot; ${esc(p.pin_color)}</span>
+        </div>
+        <div class="place-meta">
+          ${esc(p.category)} &middot; ${price} (tier ${p.price_tier}) &middot; ${esc(p.food_temp)} &middot; ${env} &middot; ${p.distance_meters} m
+          &middot; [Mood ${p.mood_score} | Cuaca ${p.weather_score} | Waktu ${p.day_night_score} | Jarak ${p.distance_score}]
+        </div>
+        <div class="place-reason" data-section="place-${p.id}">
+          <span class="reason-tag ${isGem ? 'tag-gemini' : 'tag-template'}">${isGem ? 'Gemini Live' : 'Template Fallback'}</span>
+          <span class="annotatable-text">${esc(p.final_reason)}</span>
+        </div>
+      </div>`;
+  }).join("");
+
+  const fupsHtml = (gem.follow_ups || []).map(f => `<span class="chip annotatable-text">${esc(f)}</span>`).join("")
+    || `<span style="font-size:12px;color:var(--role-error)">Tidak ada follow-up</span>`;
+
+  document.getElementById("traceBody").innerHTML = `
+    <div class="stage-block stage-user">
+      <div class="stage-label">
+        <span>1. User Input &amp; Sensor Context</span>
+        <span>${inp.is_raining ? 'Hujan' : 'Cerah'} &middot; ${inp.weather_temp_c}&deg;C &middot; ${esc(inp.day_night_context)} (${inp.ambient_lux} lx)</span>
+      </div>
+      <div class="primary-quote annotatable-text">${esc(titlePreview)}</div>
+      <div class="kv-grid">
+        <div>Emoji: <strong>${esc(inp.selected_emoji || '-')}</strong></div>
+        <div>Lokasi: <strong>${inp.user_lat.toFixed(4)}, ${inp.user_lon.toFixed(4)}</strong></div>
+        <div>Cahaya: <strong>${esc(inp.light_context)}</strong></div>
+        <div>Selera: <strong>${esc(inp.personal_taste_summary || 'Belum ada')}</strong></div>
+      </div>
+      ${histHtml}
+    </div>
+
+    <div class="stage-block stage-intent">
+      <div class="stage-label">
+        <span>2. Hybrid Intent Classifier (Tier 0-3)</span>
+        <span>Source: ${esc(intent.analysis_source)} &middot; ${intent.latency_ms} ms</span>
+      </div>
+      <div class="kv-grid">
+        <div>Emotion: <strong class="annotatable-text">${esc(intent.detected_emotion)}</strong></div>
+        <div>Food Temp: <strong class="annotatable-text">${esc(intent.preferred_food_temp)}</strong></div>
+        <div>Atmosphere: <strong>${esc(intent.preferred_atmosphere)}</strong></div>
+        <div>Max Price Tier: <strong>${intent.max_price_tier}</strong></div>
+        <div>Keywords: <strong class="annotatable-text">${esc((intent.extra_keywords || []).join(", ") || "-")}</strong></div>
+        <div>Confidence: <strong>${(intent.confidence * 100).toFixed(1)}%</strong></div>
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:var(--muted);">${mlText}</div>
+    </div>
+
+    <div class="stage-block stage-gemini">
+      <div class="stage-label">
+        <span>3. Live Gemini 3.5 Flash Interactive Reply</span>
+        <span>${gem.from_live_gemini ? 'LIVE OK' : 'FALLBACK'} &middot; ${gem.latency_ms} ms</span>
+      </div>
+      ${gem.error_message ? `<div style="color:var(--role-error);font-size:12px;margin-bottom:6px;">Error: ${esc(gem.error_message)}</div>` : ""}
+      <div class="primary-quote annotatable-text">${esc(gem.assistant_reply || '(Kosong / Offline Fallback)')}</div>
+      <div class="followup-row">${fupsHtml}</div>
+    </div>
+
+    <div class="stage-block stage-places">
+      <div class="stage-label">
+        <span>4. Top-6 ContextFusionScorer &amp; Per-Place Reasons</span>
+        <span>Gemini reasons: ${Object.keys(gem.place_reasons_by_id || {}).length} / 6</span>
+      </div>
+      ${placesHtml}
+      <details class="boilerplate">
+        <summary>Lihat Prompt &amp; Raw Gemini Place Reasons JSON (boilerplate terlipat)</summary>
+        <pre>${esc(gem.user_prompt_sent || '')}</pre>
+        <pre style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">place_reasons_by_id:\n${esc(JSON.stringify(gem.place_reasons_by_id || {}, null, 2))}</pre>
+      </details>
+    </div>
+  `;
+
+  applyHighlightsAndMarginNotes();
+}
+
+function wrapFirstOccurrence(root, quote, markClass, dataId) {
+  if (!quote || quote.length < 2) return null;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (!node.nodeValue || !node.parentElement || node.parentElement.closest("details.boilerplate")) continue;
+    const idx = node.nodeValue.indexOf(quote);
+    if (idx >= 0) {
+      const range = document.createRange();
+      range.setStart(node, idx);
+      range.setEnd(node, idx + quote.length);
+      const mark = document.createElement("mark");
+      mark.className = markClass;
+      mark.dataset.noteId = dataId;
+      try {
+        range.surroundContents(mark);
+        return mark;
+      } catch (e) {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+function applyHighlightsAndMarginNotes() {
+  const s = state.samples[state.currentIndex];
+  const body = document.getElementById("traceBody");
+  const margin = document.getElementById("marginContainer");
+  margin.innerHTML = "";
+  if (!s) return;
+
+  const recAnns = state.annotations.filter(a => a.record_id === s.id);
+  const recSugs = state.suggestions.filter(g => g.record_id === s.id && g.status !== "dismissed");
+
+  const items = [];
+  recAnns.forEach(a => {
+    const el = wrapFirstOccurrence(body, a.quote, "ann-hl", a.id);
+    items.push({ type: "human", data: a, el });
+  });
+  recSugs.forEach(g => {
+    const el = wrapFirstOccurrence(body, g.text, "sug-hl", g.id);
+    items.push({ type: "suggestion", data: g, el });
+  });
+
+  // Compute exact vertical offsets via getBoundingClientRect() difference (no scrollTop double-count)
+  const marginRect = margin.getBoundingClientRect();
+  const positioned = items.map((it, idx) => {
+    let desiredTop = idx * 105;
+    if (it.el) {
+      const hlRect = it.el.getBoundingClientRect();
+      desiredTop = Math.max(0, hlRect.top - marginRect.top);
+    }
+    return { ...it, desiredTop };
+  }).sort((a, b) => a.desiredTop - b.desiredTop);
+
+  let nextMinTop = 0;
+  positioned.forEach(it => {
+    const top = Math.max(it.desiredTop, nextMinTop);
+    const card = document.createElement("div");
+    card.className = "margin-note" + (it.type === "suggestion" ? " is-suggestion" : "");
+    card.style.top = `${top}px`;
+    card.dataset.noteId = it.data.id;
+
+    if (it.type === "human") {
+      card.innerHTML = `
+        <div class="margin-quote">"${esc(it.data.quote)}"</div>
+        <div class="margin-text">${esc(it.data.note)}</div>
+        <div class="margin-actions">
+          <button class="mini-btn" onclick="editAnnotation('${esc(it.data.id)}')">Edit</button>
+          <button class="mini-btn danger" onclick="deleteAnnotation('${esc(it.data.id)}')">Hapus</button>
+        </div>`;
+    } else {
+      card.innerHTML = `
+        <div style="font-size:10px;font-weight:700;color:#6D28D9;margin-bottom:3px;">AGENT SUGGESTION &middot; ${esc(it.data.mode || '')}</div>
+        <div class="margin-quote">"${esc(it.data.text)}"</div>
+        <div class="margin-text">${esc(it.data.note || '')}</div>
+        <div class="margin-actions">
+          <button class="mini-btn accept" onclick="acceptSuggestion('${esc(it.data.id)}')">Accept</button>
+          <button class="mini-btn danger" onclick="dismissSuggestion('${esc(it.data.id)}')">Dismiss</button>
+        </div>`;
+    }
+
+    // Bidirectional hover linking
+    card.addEventListener("mouseenter", () => toggleHover(it.data.id, true));
+    card.addEventListener("mouseleave", () => toggleHover(it.data.id, false));
+    if (it.el) {
+      it.el.addEventListener("mouseenter", () => toggleHover(it.data.id, true));
+      it.el.addEventListener("mouseleave", () => toggleHover(it.data.id, false));
+    }
+
+    margin.appendChild(card);
+    nextMinTop = top + card.offsetHeight + 10;
+  });
+  margin.style.minHeight = `${Math.max(500, nextMinTop + 40)}px`;
+}
+
+function toggleHover(noteId, active) {
+  document.querySelectorAll(`[data-note-id="${CSS.escape(noteId)}"]`).forEach(el => {
+    el.classList.toggle("hovered", active);
+  });
+}
+
+function clearPendingHighlight() {
+  document.querySelectorAll("span.pending-highlight").forEach(span => {
+    const parent = span.parentNode;
+    while (span.firstChild) parent.insertBefore(span.firstChild, span);
+    parent.removeChild(span);
+    parent.normalize();
+  });
+  state.pendingSelection = null;
+}
+
+function closePopover() {
+  document.getElementById("popover").classList.remove("open");
+}
+
+// Inline text selection -> wrap in pending-highlight BEFORE focusing input
+document.addEventListener("mouseup", (ev) => {
+  if (ev.target.closest("#popover") || ev.target.closest(".margin-col")) return;
+  const body = document.getElementById("traceBody");
+  if (!body || !body.contains(ev.target)) return;
+
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) return;
+  const text = sel.toString().trim();
+  if (text.length < 2) return;
+
+  const range = sel.getRangeAt(0);
+  if (!body.contains(range.commonAncestorContainer)) return;
+
+  clearPendingHighlight();
+  const rect = range.getBoundingClientRect();
+  const span = document.createElement("span");
+  span.className = "pending-highlight";
+  try {
+    range.surroundContents(span);
+  } catch (e) {
+    // Multi-node selection fallback: keep quote without wrapping across elements
+  }
+  sel.removeAllRanges();
+
+  const s = state.samples[state.currentIndex];
+  state.pendingSelection = { record_id: s.id, quote: text };
+
+  const pop = document.getElementById("popover");
+  document.getElementById("popQuote").textContent = `"${text}"`;
+  const input = document.getElementById("popInput");
+  input.value = "";
+  pop.style.left = `${Math.min(window.innerWidth - 330, Math.max(16, rect.left))}px`;
+  pop.style.top = `${Math.min(window.innerHeight - 130, rect.bottom + 8)}px`;
+  pop.classList.add("open");
+  input.focus();
+});
+
+document.getElementById("popInput").addEventListener("keydown", async (ev) => {
+  if (ev.key === "Escape") {
+    clearPendingHighlight();
+    closePopover();
+  } else if (ev.key === "Enter") {
+    const note = ev.target.value.trim();
+    if (!note || !state.pendingSelection) return;
+    state.annotations.push({
+      id: "ann_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      record_id: state.pendingSelection.record_id,
+      quote: state.pendingSelection.quote,
+      note,
+      created_at: new Date().toISOString(),
+    });
+    clearPendingHighlight();
+    closePopover();
+    renderCurrentTrace();
+    await saveAnnotations();
+  }
+});
+
+document.addEventListener("mousedown", (ev) => {
+  const pop = document.getElementById("popover");
+  if (pop.classList.contains("open") && !pop.contains(ev.target)) {
+    clearPendingHighlight();
+    closePopover();
+  }
+});
+
+async function editAnnotation(id) {
+  const ann = state.annotations.find(a => a.id === id);
+  if (!ann) return;
+  const updated = prompt("Edit catatan:", ann.note);
+  if (updated !== null && updated.trim()) {
+    ann.note = updated.trim();
+    renderCurrentTrace();
+    await saveAnnotations();
+  }
+}
+
+async function deleteAnnotation(id) {
+  state.annotations = state.annotations.filter(a => a.id !== id);
+  renderCurrentTrace();
+  await saveAnnotations();
+}
+
+async function acceptSuggestion(id) {
+  const sug = state.suggestions.find(g => g.id === id);
+  if (!sug) return;
+  state.annotations.push({
+    id: "ann_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    record_id: sug.record_id,
+    quote: sug.text,
+    note: `[${sug.mode || 'Mode'}] ${sug.note || sug.text}`,
+    from_suggestion: true,
+    created_at: new Date().toISOString(),
+  });
+  state.suggestions = state.suggestions.filter(g => g.id !== id);
+  await saveSuggestions();
+  renderCurrentTrace();
+  await saveAnnotations();
+}
+
+async function dismissSuggestion(id) {
+  state.suggestions = state.suggestions.filter(g => g.id !== id);
+  await saveSuggestions();
+  renderCurrentTrace();
+  renderProgress();
+}
+
+function renderMap() {
+  const svg = document.getElementById("mapSvg");
+  if (!state.graph || !state.graph.nodes) return;
+  const nodes = state.graph.nodes;
+  const xs = nodes.map(n => n.x), ys = nodes.map(n => n.y);
+  const minX = Math.min(...xs) - 0.6, maxX = Math.max(...xs) + 0.6;
+  const minY = Math.min(...ys) - 0.6, maxY = Math.max(...ys) + 0.6;
+  const sx = x => 50 + ((x - minX) / (maxX - minX || 1)) * 860;
+  const sy = y => 470 - ((y - minY) / (maxY - minY || 1)) * 420;
+
+  const annCount = {};
+  state.annotations.forEach(a => { annCount[a.record_id] = (annCount[a.record_id] || 0) + 1; });
+
+  let parts = [];
+  Object.values(state.graph.clusters || {}).forEach(c => {
+    const col = CLUSTER_COLORS[c.id % CLUSTER_COLORS.length];
+    if (c.hull && c.hull.length >= 3) {
+      const pts = c.hull.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(" ");
+      parts.push(`<polygon points="${pts}" fill="${col}" fill-opacity="0.10" stroke="${col}" stroke-opacity="0.35" stroke-width="1.5" />`);
+    }
+  });
+
+  nodes.forEach(n => {
+    const cx = sx(n.x), cy = sy(n.y);
+    const isAnn = (annCount[n.id] || 0) > 0;
+    const fill = isAnn ? "#F97316" : CLUSTER_COLORS[n.cluster % CLUSTER_COLORS.length];
+    const stroke = n.in_sample ? "#111827" : "#FFFFFF";
+    const sw = n.in_sample ? 2.4 : 1;
+    const r = n.in_sample ? 8 : 5;
+    const cursor = n.in_sample ? "cursor:pointer;" : "";
+    const clickAttr = n.in_sample ? `onclick="jumpToRecordId('${esc(n.id)}')"` : "";
+    const dataAttrs = `data-id="${esc(n.id)}" data-title="${esc(n.title)}" data-meta="Cluster ${n.cluster} | ${esc(n.query_style)} | ${n.latency_ms}ms | Notes: ${annCount[n.id] || 0}"`;
+    if (n.from_live_gemini) {
+      parts.push(`<circle class="map-node" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" style="${cursor}" ${clickAttr} ${dataAttrs} />`);
+    } else {
+      parts.push(`<rect class="map-node" x="${(cx-r).toFixed(1)}" y="${(cy-r).toFixed(1)}" width="${r*2}" height="${r*2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" style="${cursor}" ${clickAttr} ${dataAttrs} />`);
+    }
+  });
+
+  svg.innerHTML = parts.join("");
+  const tip = document.getElementById("mapTooltip");
+  svg.querySelectorAll(".map-node").forEach(el => {
+    el.addEventListener("mousemove", ev => {
+      tip.innerHTML = `<strong>${el.dataset.title}</strong><br/>${el.dataset.meta}`;
+      tip.style.left = `${ev.clientX + 12}px`;
+      tip.style.top = `${ev.clientY + 12}px`;
+      tip.style.display = "block";
+    });
+    el.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+  });
+}
+
+function renderProgress() {
+  const reviewedIds = new Set(state.annotations.map(a => a.record_id));
+  const coveredClusters = new Set(
+    state.samples.filter(s => reviewedIds.has(s.id)).map(s => s.cluster)
+  );
+  document.getElementById("progressCoverage").textContent =
+    `Reviewed ${reviewedIds.size}/${state.samples.length} sample traces | ${state.annotations.length} human notes | ${coveredClusters.size}/7 clusters touched.`;
+
+  const tree = document.getElementById("treemap");
+  const entries = Object.entries(state.patterns || {});
+  if (!entries.length) {
+    tree.innerHTML = `<div style="font-size:13px;color:var(--muted);">Belum ada taksonomi failure mode. Mulailah memberi catatan bebas pada 5+ trace di tab Traces, lalu agen akan mengelompokkan failure mode secara otomatis di sini.</div>`;
+  } else {
+    tree.innerHTML = entries
+      .sort((a, b) => (b[1].count || 0) - (a[1].count || 0))
+      .map(([name, info]) => {
+        const flexGrow = Math.max(1, info.count || 1);
+        const quotes = (info.example_quotes || []).map((q, idx) => {
+          const rid = (info.example_ids || [])[idx] || "";
+          return `<span class="mode-note-link" onclick="jumpToRecordId('${esc(rid)}')">[${esc(rid)}] "${esc(q)}"</span>`;
+        }).join("");
+        return `
+          <div class="mode-tile" style="flex:${flexGrow} 1 240px;">
+            <h4>${esc(name)} (${info.count || 0})</h4>
+            <p>${esc(info.description || '')}</p>
+            ${quotes}
+          </div>`;
+      }).join("");
+  }
+
+  const qBox = document.getElementById("suggestionsQueue");
+  if (!state.suggestions.length) {
+    qBox.innerHTML = `<div style="font-size:13px;color:var(--muted);">Belum ada agent suggestion pending. Setelah kamu menganotasi ~5 trace, agen akan memindai seluruh 60 trace untuk pola serupa.</div>`;
+  } else {
+    qBox.innerHTML = state.suggestions.map(g => `
+      <div class="sug-row">
+        <input type="checkbox" class="sug-chk" value="${esc(g.id)}" />
+        <div style="flex:1">
+          <div><strong>${esc(g.mode || 'Mode')}</strong> &middot; <span class="mode-note-link" style="display:inline" onclick="jumpToRecordId('${esc(g.record_id)}')">${esc(g.record_id)}</span></div>
+          <div style="font-style:italic;color:var(--muted);">"${esc(g.text)}"</div>
+          <div>${esc(g.note || '')}</div>
+        </div>
+      </div>`).join("");
+  }
+}
+
+document.getElementById("chkSelectAllSug").addEventListener("change", (ev) => {
+  document.querySelectorAll(".sug-chk").forEach(c => { c.checked = ev.target.checked; });
+});
+document.getElementById("btnAcceptSelected").addEventListener("click", async () => {
+  const ids = [...document.querySelectorAll(".sug-chk:checked")].map(c => c.value);
+  for (const id of ids) await acceptSuggestion(id);
+});
+document.getElementById("btnDismissSelected").addEventListener("click", async () => {
+  const ids = [...document.querySelectorAll(".sug-chk:checked")].map(c => c.value);
+  for (const id of ids) await dismissSuggestion(id);
+});
+
+function switchView(name) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${name}`));
+  if (name === "map") renderMap();
+  if (name === "progress") renderProgress();
+}
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchView(b.dataset.view)));
+document.getElementById("btnPrev").addEventListener("click", () => selectSample(state.currentIndex - 1));
+document.getElementById("btnNext").addEventListener("click", () => selectSample(state.currentIndex + 1));
+
+document.addEventListener("keydown", (ev) => {
+  if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) return;
+  if (ev.key === "ArrowLeft") selectSample(state.currentIndex - 1);
+  if (ev.key === "ArrowRight") selectSample(state.currentIndex + 1);
+});
+
+async function pollUpdates() {
+  try {
+    const [newSamples, newPatterns, newSuggestions] = await Promise.all([
+      fetchJson("/api/samples"),
+      fetchJson("/api/patterns"),
+      fetchJson("/api/suggestions"),
+    ]);
+    if (newSamples.length > state.samples.length) {
+      const added = newSamples.length - state.samples.length;
+      state.samples = newSamples;
+      renderSidebar();
+      updateTopStats();
+      showToast(`${added} sampel trace baru ditambahkan untuk cakupan eksplorasi!`);
+    }
+    if (JSON.stringify(newPatterns) !== JSON.stringify(state.patterns)) {
+      state.patterns = newPatterns;
+      renderProgress();
+    }
+    if (newSuggestions.length !== state.suggestions.length) {
+      const prevLen = state.suggestions.length;
+      state.suggestions = newSuggestions;
+      if (newSuggestions.length > prevLen) {
+        showToast(`${newSuggestions.length - prevLen} agent suggestions baru siap ditinjau di Progress!`);
+      }
+      renderCurrentTrace();
+      renderProgress();
+    }
+  } catch (e) {}
+}
+
+async function init() {
+  const [samples, graph, annotations, patterns, suggestions] = await Promise.all([
+    fetchJson("/api/samples"),
+    fetchJson("/api/graph"),
+    fetchJson("/api/annotations"),
+    fetchJson("/api/patterns"),
+    fetchJson("/api/suggestions"),
+  ]);
+  state.samples = samples;
+  state.graph = graph;
+  state.annotations = annotations.length ? annotations : JSON.parse(localStorage.getItem(LS_KEY) || "[]");
+  state.patterns = patterns;
+  state.suggestions = suggestions;
+
+  updateTopStats();
+  renderSidebar();
+  renderCurrentTrace();
+  renderMap();
+  renderProgress();
+  setInterval(pollUpdates, 4000);
+}
+
+init();
+</script>
+</body>
+</html>
