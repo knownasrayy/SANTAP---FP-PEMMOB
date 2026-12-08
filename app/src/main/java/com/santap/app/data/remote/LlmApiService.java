@@ -30,12 +30,14 @@ import java.util.regex.Pattern;
 public class LlmApiService {
 
     public static final int DEFAULT_TIMEOUT_MS = 2500;
-    public static final int INTERACTIVE_TIMEOUT_MS = 6500;
+    public static final int INTERACTIVE_TIMEOUT_MS = 9000;
     public static final String DEFAULT_MODEL = "gemini-flash-lite-latest";
     public static final String FALLBACK_MODEL = "gemini-3.5-flash";
     private static final String SECONDARY_FALLBACK_MODEL = "gemini-3.5-flash-lite";
     private static final int FALLBACK_TIMEOUT_MS = 1800;
-    private static final int INTERACTIVE_FALLBACK_TIMEOUT_MS = 5000;
+    private static final int INTERACTIVE_CONNECT_TIMEOUT_MS = 2500;
+    private static final int INTERACTIVE_FALLBACK_TIMEOUT_MS = 7500;
+    private static final long INTERACTIVE_TOTAL_DEADLINE_MS = 14000L;
 
     private static final String VERTEX_EXPRESS_BASE =
             "https://aiplatform.googleapis.com/v1/publishers/google/models/";
@@ -116,24 +118,32 @@ public class LlmApiService {
         String[] modelChain = DEFAULT_MODEL.equals(model)
                 ? new String[]{FALLBACK_MODEL, DEFAULT_MODEL, SECONDARY_FALLBACK_MODEL}
                 : new String[]{model, FALLBACK_MODEL, SECONDARY_FALLBACK_MODEL};
-        int primaryTimeout = Math.max(timeoutMs, INTERACTIVE_TIMEOUT_MS);
+        int primaryReadTimeout = Math.max(timeoutMs, INTERACTIVE_TIMEOUT_MS);
+        long deadlineMs = System.currentTimeMillis() + INTERACTIVE_TOTAL_DEADLINE_MS;
         IOException lastError = null;
         for (int i = 0; i < modelChain.length; i++) {
             String candidateModel = modelChain[i];
             if (candidateModel == null || candidateModel.trim().isEmpty()) continue;
+            long remainingMs = deadlineMs - System.currentTimeMillis();
+            if (i > 0 && remainingMs < 2500L) {
+                break;
+            }
             boolean supportsThinkingLevel = candidateModel.contains("gemini-3");
             String payload = supportsThinkingLevel ? bodyWithMinimalThinking : bodyStandard;
-            int currentTimeout = (i == 0) ? primaryTimeout : INTERACTIVE_FALLBACK_TIMEOUT_MS;
+            int targetReadTimeout = (i == 0) ? primaryReadTimeout : INTERACTIVE_FALLBACK_TIMEOUT_MS;
+            int currentReadTimeout = (int) Math.max(2500L, Math.min(targetReadTimeout, remainingMs));
             String endpoint = GEMINI_STUDIO_BASE + candidateModel + ":generateContent?key=" + apiKey;
             try {
-                String rawResponse = executePostRaw(endpoint, payload, currentTimeout);
+                String rawResponse = executePostRaw(endpoint, payload, INTERACTIVE_CONNECT_TIMEOUT_MS, currentReadTimeout);
                 return parseInteractiveResponseJson(rawResponse, topPlaces);
             } catch (IOException err) {
                 lastError = err;
                 String msg = err.getMessage();
-                if (supportsThinkingLevel && msg != null && msg.contains("HTTP 400")) {
+                long retryRemainingMs = deadlineMs - System.currentTimeMillis();
+                if (supportsThinkingLevel && msg != null && msg.contains("HTTP 400") && retryRemainingMs >= 2500L) {
                     try {
-                        String rawRetry = executePostRaw(endpoint, bodyStandard, currentTimeout);
+                        int retryRead = (int) Math.min(currentReadTimeout, retryRemainingMs);
+                        String rawRetry = executePostRaw(endpoint, bodyStandard, INTERACTIVE_CONNECT_TIMEOUT_MS, retryRead);
                         return parseInteractiveResponseJson(rawRetry, topPlaces);
                     } catch (IOException retryErr) {
                         lastError = retryErr;
@@ -195,13 +205,22 @@ public class LlmApiService {
     }
 
     private String executePostRaw(String endpoint, String requestBody, int requestTimeoutMs) throws IOException {
+        int connectTimeoutMs = Math.min(2000, Math.max(400, requestTimeoutMs / 3));
+        int readTimeoutMs = Math.max(600, requestTimeoutMs - connectTimeoutMs);
+        return executePostRaw(endpoint, requestBody, connectTimeoutMs, readTimeoutMs);
+    }
+
+    private String executePostRaw(
+            String endpoint,
+            String requestBody,
+            int connectTimeoutMs,
+            int readTimeoutMs
+    ) throws IOException {
         HttpURLConnection conn = (HttpURLConnection) new URL(endpoint).openConnection();
         try {
-            int connectTimeoutMs = Math.min(2000, Math.max(400, requestTimeoutMs / 3));
-            int readTimeoutMs = Math.max(600, requestTimeoutMs - connectTimeoutMs);
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(connectTimeoutMs);
-            conn.setReadTimeout(readTimeoutMs);
+            conn.setConnectTimeout(Math.max(400, connectTimeoutMs));
+            conn.setReadTimeout(Math.max(600, readTimeoutMs));
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
 

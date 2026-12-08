@@ -10,7 +10,7 @@ Use this rubric alongside `KaggleModelParityVerificationTest`, `HybridAiEngineVe
 | Local ML inference latency (avg) | `< 20 ms` (observed ~1.5 ms on JVM) | `KaggleModelParityVerificationTest` |
 | Offline full pipeline latency (Analyze + Score 36 POIs) | `< 300 ms` (`F-11`) | `OfflineCoreVerificationTest` |
 | Tier 2 intent Gemini timeout ceiling | `<= 2.5 s` before automatic offline fallback | `LlmApiService.DEFAULT_TIMEOUT_MS` |
-| Interactive Gemini 3.5 Flash timeout ceiling | `<= 6.5 s` primary / `<= 5.0 s` fallback | `LlmApiService.INTERACTIVE_TIMEOUT_MS` |
+| Interactive Gemini 3.5 Flash timeout ceiling | `<= 9.0 s` primary read / `<= 7.5 s` fallback read (`14 s` total deadline) | `LlmApiService.INTERACTIVE_TIMEOUT_MS` |
 | Model asset footprint (`santap_trained_model.json`) | `< 500 KB` (observed `152.6 KB`) | File check in `run-santap-qa.ps1` |
 | Remote API calls on Emoji & confident local ML | `0` calls in intent tier | `KaggleModelParityVerificationTest` |
 
