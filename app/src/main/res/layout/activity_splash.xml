@@ -90,7 +90,7 @@
                 style="@style/TextAppearance.SANTAP.SectionLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Konteks Perangkat Siap" />
+                android:text="Menyiapkan Rekomendasi" />
 
             <TextView
                 android:id="@+id/tvSplashGpsPill"
@@ -101,7 +101,7 @@
                 android:backgroundTint="@color/score_high_soft"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="8dp"
-                android:text="●  GPS Surabaya Siap"
+                android:text="●  Lokasi Surabaya Siap"
                 android:textColor="@color/score_high"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -115,7 +115,7 @@
                 android:backgroundTint="@color/santap_primary_soft"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="8dp"
-                android:text="●  Open-Meteo: Memuat Cuaca"
+                android:text="●  Cuaca: Memuat kondisi sekitar"
                 android:textColor="@color/santap_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -129,7 +129,7 @@
                 android:backgroundTint="@color/santap_surface_variant"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="8dp"
-                android:text="●  Hybrid AI On-Device Siap (&lt; 40 ms)"
+                android:text="●  Asisten Kuliner SANTAP Siap"
                 android:textColor="@color/santap_text_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />

@@ -506,23 +506,14 @@ public class SantapRepository {
         }
         ScoredPlace top = result.scoredPlaces.get(0);
         String timeStr = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
-        String sourceTag;
-        if (result.triggeredByShake) {
-            sourceTag = "Shake";
-        } else if (ParsedMoodIntent.SOURCE_LLM_API.equals(top.analysisSource)) {
-            sourceTag = "Gemini AI";
-        } else if (ParsedMoodIntent.SOURCE_LOCAL_ML.equals(top.analysisSource)) {
-            sourceTag = "ML Kaggle";
-        } else {
-            sourceTag = "Offline";
-        }
-
-        String moodTitle = (selectedMood != null && !selectedMood.trim().isEmpty())
+        String moodTitle = result.triggeredByShake
+                ? "Acak Menu"
+                : ((selectedMood != null && !selectedMood.trim().isEmpty())
                 ? selectedMood.trim()
-                : (result.intent != null ? capitalize(result.intent.detectedEmotion) : "Santai");
+                : (result.intent != null ? capitalize(result.intent.detectedEmotion) : "Santai"));
         String inputLabel = (promptText == null || promptText.trim().isEmpty())
-                ? moodTitle + " (" + sourceTag + ")"
-                : moodTitle + " • \"" + promptText.trim() + "\" (" + sourceTag + ")";
+                ? moodTitle
+                : moodTitle + " • \"" + promptText.trim() + "\"";
 
         addAiHistory(new AiHistoryItem(
                 "Hari ini, " + timeStr,
@@ -1070,13 +1061,13 @@ public class SantapRepository {
     public String getCurrentWeatherDetailText() {
         String sourceLabel;
         if (WeatherApiService.SOURCE_OPEN_METEO.equals(currentWeatherSource)) {
-            sourceLabel = "Open-Meteo API";
+            sourceLabel = "Info Cuaca Terkini";
         } else if (WeatherApiService.SOURCE_OFFLINE_CACHE.equals(currentWeatherSource)) {
-            sourceLabel = "Cache Offline Open-Meteo";
+            sourceLabel = "Data Cuaca Tersimpan";
         } else {
-            sourceLabel = "Default Offline";
+            sourceLabel = "Perkiraan Cuaca";
         }
-        return String.format(Locale.getDefault(), "Kelembapan: %d%% • Sumber: %s",
+        return String.format(Locale.getDefault(), "Kelembapan: %d%% • %s",
                 currentHumidityPercent, sourceLabel);
     }
 

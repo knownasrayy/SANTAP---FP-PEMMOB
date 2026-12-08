@@ -173,15 +173,16 @@ public class SensorDashboardFragment extends Fragment
             tvWeatherDetail.setText(repository.getCurrentWeatherDetailText());
         }
         if (tvGpsValue != null) {
-            tvGpsValue.setText(String.format(Locale.US, "%.4f, %.4f",
-                    repository.getCurrentLat(), repository.getCurrentLon()));
+            String src = repository.getCurrentLocationSource();
+            if (src != null && src.toLowerCase(Locale.ROOT).contains("kampus")) {
+                tvGpsValue.setText("Area Kampus ITS");
+            } else {
+                tvGpsValue.setText("Surabaya Sekitar");
+            }
         }
         if (tvLightValue != null && lightSensor != null && !hasLiveLightReading) {
-            boolean isNight = "Malam".equalsIgnoreCase(repository.getCurrentDayNight());
             float cachedLux = repository.getCurrentAmbientLux();
-            tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s",
-                    cachedLux,
-                    isNight ? "Sedang Malam" : "Sedang Siang"));
+            tvLightValue.setText(describeFriendlyLight(cachedLux));
             updateLuxGauge(cachedLux);
         } else {
             updateLuxGauge(repository.getCurrentAmbientLux());
@@ -260,8 +261,8 @@ public class SensorDashboardFragment extends Fragment
             }
             if (now - lastAccelUiMs >= UI_THROTTLE_MS) {
                 lastAccelUiMs = now;
-                String state = deltaG > SHAKE_THRESHOLD_DELTA_G ? "Shake!" : "Diam";
-                tvAccelValue.setText(String.format(Locale.getDefault(), "Δg: %.2f m/s² (%s)", deltaG, state));
+                String state = deltaG > SHAKE_THRESHOLD_DELTA_G ? "Kocokan terdeteksi!" : "Siap dikocok";
+                tvAccelValue.setText(state);
             }
         } else if (type == Sensor.TYPE_LIGHT) {
             if (lastLightAccuracy != event.accuracy) {
@@ -275,8 +276,7 @@ public class SensorDashboardFragment extends Fragment
             }
             if (now - lastLightUiMs >= UI_THROTTLE_MS) {
                 lastLightUiMs = now;
-                String periodLabel = lux < 50f ? "Sedang Malam" : "Sedang Siang";
-                tvLightValue.setText(String.format(Locale.getDefault(), "%.1f Lux • %s", lux, periodLabel));
+                tvLightValue.setText(describeFriendlyLight(lux));
                 updateLuxGauge(lux);
             }
         } else if (type == Sensor.TYPE_MAGNETIC_FIELD) {
@@ -293,7 +293,7 @@ public class SensorDashboardFragment extends Fragment
                 lastMagnetUiMs = now;
                 SensorManager.getOrientation(rotationMatrix, orientation);
                 float azimuth = ((float) Math.toDegrees(orientation[0]) + 360f) % 360f;
-                tvMagnetValue.setText(String.format(Locale.getDefault(), "Azimuth: %.0f° (%s)", azimuth, getDirectionLabel(azimuth)));
+                tvMagnetValue.setText(String.format(Locale.getDefault(), "Menghadap %s (%.0f°)", getDirectionLabel(azimuth), azimuth));
             }
         }
     }
@@ -319,7 +319,7 @@ public class SensorDashboardFragment extends Fragment
             tvLuxModePill.setText(modeLabel);
         }
         if (tvLuxGaugeReading != null) {
-            tvLuxGaugeReading.setText(String.format(Locale.getDefault(), "%.1f Lux", latestGaugeLux));
+            tvLuxGaugeReading.setText(describeFriendlyLight(latestGaugeLux));
         }
         if (luxGaugeTrackContainer != null && viewLuxThumb != null) {
             int trackWidth = luxGaugeTrackContainer.getWidth();
@@ -329,6 +329,12 @@ public class SensorDashboardFragment extends Fragment
                 viewLuxThumb.setTranslationX(fraction * maxTravel);
             }
         }
+    }
+
+    private String describeFriendlyLight(float lux) {
+        if (lux < 10f) return "Ruangan Gelap";
+        if (lux <= 80f) return "Cahaya Redup";
+        return "Cahaya Terang";
     }
 
     private String getDirectionLabel(float deg) {

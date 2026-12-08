@@ -28,7 +28,7 @@
         android:fontFeatureSettings="tnum"
         android:paddingHorizontal="14dp"
         android:paddingVertical="6dp"
-        android:text="⚡  SHAKE TERDETEKSI • Δg 14.2"
+        android:text="⚡  PILIHAN ACAK INSTAN"
         android:textColor="@color/santap_primary"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -49,7 +49,7 @@
         android:layout_marginTop="4dp"
         android:gravity="center"
         android:lineSpacingMultiplier="1.3"
-        android:text="Diacak berbobot dari POI kuliner terbaik sesuai cuaca &amp; mood."
+        android:text="Pilihan acak spesial sesuai suasana hati dan cuaca hari ini."
         android:textColor="@color/santap_text_muted"
         android:textSize="12.5sp" />
 

@@ -25,6 +25,7 @@ import android.location.Location;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.TextUtils;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
@@ -53,12 +54,14 @@ import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.santap.app.R;
 import com.santap.app.data.MapApiService;
 import com.santap.app.data.SantapRepository;
 import com.santap.app.data.model.Place;
+import com.santap.app.ui.common.AiInteractiveFeedback;
 import com.santap.app.ui.common.MoodVisualPalette;
 import com.santap.app.ui.common.PlacePhotoResolver;
 import com.santap.app.ui.common.SantapMotion;
@@ -253,8 +256,10 @@ public class MapCompassFragment extends Fragment
         if (btnPeekDetail != null) {
             btnPeekDetail.setOnClickListener(v -> {
                 if (selectedPeekPlace == null || !isAdded()) return;
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                 Intent intent = new Intent(requireContext(), PlaceDetailActivity.class);
                 intent.putExtra(PlaceDetailActivity.EXTRA_PLACE_ID, selectedPeekPlace.getId());
+                intent.putExtra(PlaceDetailActivity.EXTRA_SHOW_AI_FEEDBACK, true);
                 startActivity(intent);
             });
         }
@@ -312,7 +317,7 @@ public class MapCompassFragment extends Fragment
             magnetSensor = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
         }
         hasCompassHardware = (accelSensor != null && magnetSensor != null);
-        tvMapCompassMode.setText(hasCompassHardware ? "Sensor: ON" : "Manual");
+        tvMapCompassMode.setText(hasCompassHardware ? "Auto" : "Manual");
         if (!hasCompassHardware) {
             isCompassAutoRotate = false;
         }
@@ -370,7 +375,7 @@ public class MapCompassFragment extends Fragment
             isCompassAutoRotate = !isCompassAutoRotate;
             lastAppliedSensorAzimuth = Float.NaN;
             if (isCompassAutoRotate) {
-                tvMapCompassMode.setText("Sensor: ON");
+                tvMapCompassMode.setText("Auto");
                 if (mapView != null) {
                     mapView.setMapOrientation(-smoothedAzimuth);
                     syncCompassWithMapOrientation();
@@ -672,9 +677,9 @@ public class MapCompassFragment extends Fragment
             if (isRoutingHere) {
                 tvPeekBadge.setText(spec.mode == MoodVisualPalette.ThemeMode.CALM
                         ? "● RUTE TENANG AKTIF"
-                        : "● RUTE OSRM AKTIF");
+                        : "● RUTE AKTIF");
             } else {
-                tvPeekBadge.setText("✦ SKOR AI " + selectedPeekPlace.getAiScore() + "%");
+                tvPeekBadge.setText("✦ COCOK " + selectedPeekPlace.getAiScore() + "%");
             }
         }
         if (tvPeekPlaceName != null) {
@@ -854,7 +859,7 @@ public class MapCompassFragment extends Fragment
     private void loadNearbyOverpassPois(double lat, double lon, boolean showToast) {
         if (networkExecutor.isShutdown()) return;
         if (showToast && isAdded() && getContext() != null) {
-            Toast.makeText(getContext(), "Memuat kuliner & tempat nyata dari Overpass API...", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "Mencari tempat kuliner di sekitarmu...", Toast.LENGTH_SHORT).show();
         }
         networkExecutor.execute(() -> {
             List<Place> fetched = MapApiService.fetchNearbyOverpassPois(lat, lon, 1500, 1000);
@@ -866,8 +871,8 @@ public class MapCompassFragment extends Fragment
                     renderMarkers();
                     if (showToast) {
                         String msg = added > 0
-                                ? "Berhasil memuat " + added + " tempat baru dari OpenStreetMap!"
-                                : "Semua tempat sekitar sudah termuat di peta.";
+                                ? "Ketemu " + added + " tempat kuliner baru di sekitarmu!"
+                                : "Semua tempat sekitar sudah tampil di peta.";
                         Toast.makeText(getContext(), msg, Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -928,7 +933,7 @@ public class MapCompassFragment extends Fragment
             act.runOnUiThread(() -> {
                 if (!isAdded() || getContext() == null || mapView == null) return;
                 if (route == null || route.points.isEmpty()) {
-                    Toast.makeText(getContext(), "Gagal memuat rute OSRM (cek koneksi internet).", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "Gagal memuat rute jalan (cek koneksi internet).", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 MoodVisualPalette.PaletteSpec mapSpec = MoodVisualPalette.forMode(activeMapMood, isNightModeActive());
@@ -949,7 +954,7 @@ public class MapCompassFragment extends Fragment
                     tvRouteTitle.setText("Rute ke " + destination.getName());
                 }
                 if (tvRouteMetrics != null) {
-                    tvRouteMetrics.setText(distText + " • ±" + mins + " menit (OSRM Road Routing)");
+                    tvRouteMetrics.setText(distText + " • ±" + mins + " menit");
                 }
                 showPlacePeekCard(destination, true, distText + " • ±" + mins + " mnt");
 
@@ -982,9 +987,9 @@ public class MapCompassFragment extends Fragment
             if (isRouteActive) {
                 tvPeekBadge.setText(spec.mode == MoodVisualPalette.ThemeMode.CALM
                         ? "● RUTE TENANG AKTIF"
-                        : "● RUTE OSRM AKTIF");
+                        : "● RUTE AKTIF");
             } else {
-                tvPeekBadge.setText("✦ SKOR AI " + place.getAiScore() + "%");
+                tvPeekBadge.setText("✦ COCOK " + place.getAiScore() + "%");
             }
         }
         if (tvPeekMetric != null) {
@@ -1062,12 +1067,7 @@ public class MapCompassFragment extends Fragment
             return;
         }
         MoodVisualPalette.PaletteSpec spec = MoodVisualPalette.forMode(activeMapMood, isNightModeActive());
-        String src = repository.getCurrentLocationSource();
-        float acc = repository.getCurrentLocationAccuracyMeters();
-        String accText = acc >= 0f ? String.format(Locale.getDefault(), " (±%d m)", Math.round(acc)) : "";
-        tvMapStatusTip.setText(String.format(Locale.US,
-                "✦ %s • %.4f, %.4f (%s%s)",
-                spec.displayLabel, repository.getCurrentLat(), repository.getCurrentLon(), src, accText));
+        tvMapStatusTip.setText("✦ " + spec.displayLabel + " • Ketuk pin untuk lihat info & rute");
     }
 
     private void renderMarkers() {
@@ -1105,7 +1105,7 @@ public class MapCompassFragment extends Fragment
         Marker userMarker = new Marker(mapView);
         userMarker.setPosition(new GeoPoint(repository.getCurrentLat(), repository.getCurrentLon()));
         userMarker.setTitle("Posisi Saya");
-        userMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+        userMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
         userMarker.setIcon(createColoredPin(mapSpec.routeLineColor, pinBorderColor));
         mapView.getOverlays().add(userMarker);
 
@@ -1149,9 +1149,25 @@ public class MapCompassFragment extends Fragment
                     : place.getAiScore() + "%";
             marker.setIcon(createScorePillPin(pillLabel, pinColor, pinTextColor, pinBorderColor));
             marker.setOnMarkerClickListener((m, mv) -> {
+                if (mapView != null) {
+                    mapView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                }
                 boolean routingHere = activeRouteTarget != null && activeRouteTarget.getId() == place.getId()
                         && activeRouteLine != null;
                 showPlacePeekCard(place, routingHere, null);
+                if (cardMapPeek != null && isAdded()) {
+                    MoodVisualPalette.PaletteSpec curSpec = MoodVisualPalette.forMode(activeMapMood, isNightModeActive());
+                    Snackbar sb = Snackbar.make(
+                            cardMapPeek,
+                            AiInteractiveFeedback.buildMapPinInsight(place, repository.getActiveMood()),
+                            Snackbar.LENGTH_SHORT
+                    );
+                    sb.setAnchorView(cardMapPeek);
+                    sb.setBackgroundTint(curSpec.accentDeepColor);
+                    sb.setTextColor(Color.WHITE);
+                    sb.setTextMaxLines(2);
+                    sb.show();
+                }
                 if (mapView != null) {
                     mapView.getController().animateTo(new GeoPoint(place.getLatitude(), place.getLongitude()));
                 }
@@ -1232,7 +1248,7 @@ public class MapCompassFragment extends Fragment
 
     private String shortCategory(@Nullable String category) {
         if (category == null || category.trim().isEmpty()) {
-            return "POI";
+            return "Kuliner";
         }
         String trimmed = category.trim();
         int sp = trimmed.indexOf(' ');

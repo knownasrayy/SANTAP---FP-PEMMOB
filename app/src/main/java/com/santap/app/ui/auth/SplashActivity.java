@@ -30,13 +30,13 @@ public class SplashActivity extends AppCompatActivity {
         TextView tvSplashWeatherPill = findViewById(R.id.tvSplashWeatherPill);
         TextView tvSplashAiPill = findViewById(R.id.tvSplashAiPill);
         if (tvSplashGpsPill != null) {
-            tvSplashGpsPill.setText("●  Lokasi: " + repository.getCurrentLocationSource());
+            tvSplashGpsPill.setText("●  Lokasi Sekitar Siap");
         }
         if (tvSplashWeatherPill != null) {
-            tvSplashWeatherPill.setText("●  Open-Meteo: " + repository.getCurrentWeatherSummary());
+            tvSplashWeatherPill.setText("●  Cuaca: " + repository.getCurrentWeatherSummary());
         }
         if (tvSplashAiPill != null) {
-            tvSplashAiPill.setText("●  Hybrid AI On-Device Siap (< 40 ms)");
+            tvSplashAiPill.setText("●  Asisten Kuliner SANTAP Siap");
         }
 
         SantapMotion.animateHeroEntrance(findViewById(R.id.centerBrand), 40L);

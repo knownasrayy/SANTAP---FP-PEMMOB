@@ -11,7 +11,7 @@
     <item
         android:id="@+id/nav_sensor"
         android:icon="@drawable/ic_sensors"
-        android:title="Sensor" />
+        android:title="Sekitar" />
     <item
         android:id="@+id/nav_favorite"
         android:icon="@drawable/ic_favorite"

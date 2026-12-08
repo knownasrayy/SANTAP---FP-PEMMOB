@@ -235,7 +235,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Kelola Izin Sensor &amp; GPS"
+                        android:text="Kelola Izin Lokasi &amp; Fitur"
                         android:textColor="@color/santap_text_primary"
                         android:textSize="15sp" />
 

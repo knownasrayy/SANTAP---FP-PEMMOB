@@ -16,14 +16,14 @@
             style="@style/TextAppearance.SANTAP.SectionLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Telemetri Perangkat" />
+            android:text="Kondisi Sekitar" />
 
         <TextView
             style="@style/TextAppearance.SANTAP.PageTitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Dashboard Sensor &amp; Atmosfer" />
+            android:text="Cuaca &amp; Fitur Pintar" />
 
         <!-- Kartu Cuaca Utama (AGSL Shader API 33+ & Fallback Gradient) -->
         <com.google.android.material.card.MaterialCardView
@@ -85,7 +85,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.06"
-                        android:text="KONDISI ATMOSFER REAL-TIME"
+                        android:text="CUACA SAAT INI"
                         android:textColor="@color/santap_on_primary_muted"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -108,7 +108,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:fontFeatureSettings="tnum"
-                        android:text="Kelembapan: 82% • Sumber: Open-Meteo API"
+                        android:text="Kelembapan: 82% • Info Cuaca Terkini"
                         android:textColor="@color/santap_on_primary_muted"
                         android:textSize="12.5sp" />
                 </LinearLayout>
@@ -141,7 +141,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Auto-Theme Ambient Light Gauge" />
+                        android:text="Tema Otomatis Cahaya" />
 
                     <TextView
                         android:id="@+id/tvLuxModePill"
@@ -211,7 +211,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="&lt;10 Dark"
+                        android:text="Gelap"
                         android:textColor="@color/santap_text_muted"
                         android:textSize="11sp" />
 
@@ -220,7 +220,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:gravity="center"
-                        android:text="10-80 Dwell"
+                        android:text="Redup"
                         android:textColor="@color/santap_text_muted"
                         android:textSize="11sp" />
 
@@ -231,7 +231,7 @@
                         android:layout_weight="1.15"
                         android:fontFeatureSettings="tnum"
                         android:gravity="end"
-                        android:text="300.0 Lux (&gt;80)"
+                        android:text="Cahaya Terang"
                         android:textColor="@color/santap_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -241,7 +241,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Debounce 1200ms mencegah kedipan tema saat jari lewat."
+                    android:text="Layar otomatis menyesuaikan mode gelap atau terang agar nyaman di mata."
                     android:textColor="@color/santap_text_muted"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -252,7 +252,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Monitoring 4 Sensor Aktif" />
+            android:text="Fitur Pintar Perangkat" />
 
         <!-- Grid 2x2 Monitoring 4 Sensor -->
         <LinearLayout
@@ -280,7 +280,7 @@
                         style="@style/TextAppearance.SANTAP.SectionLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="01 • GPS" />
+                        android:text="Lokasi Kamu" />
 
                     <TextView
                         android:id="@+id/tvGpsValue"
@@ -288,7 +288,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="-7.2820, 112.7944" />
+                        android:text="Surabaya Sekitar" />
 
                     <TextView
                         android:id="@+id/tvGpsStatus"
@@ -325,7 +325,7 @@
                         style="@style/TextAppearance.SANTAP.SectionLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="02 • Accelerometer"
+                        android:text="Kocok Acak Menu"
                         android:textColor="@color/santap_primary" />
 
                     <TextView
@@ -334,7 +334,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Δg: 0.0 m/s² (Diam)" />
+                        android:text="Siap dikocok" />
 
                     <TextView
                         android:id="@+id/tvAccelStatus"
@@ -353,7 +353,7 @@
                         android:background="@drawable/bg_pill_badge"
                         android:gravity="center"
                         android:paddingVertical="6dp"
-                        android:text="Uji Shake AI →"
+                        android:text="Coba Acak Menu →"
                         android:textColor="@color/santap_primary"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -386,7 +386,7 @@
                         style="@style/TextAppearance.SANTAP.SectionLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="03 • Ambient Light" />
+                        android:text="Cahaya Sekitar" />
 
                     <TextView
                         android:id="@+id/tvLightValue"
@@ -394,7 +394,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Sedang Siang" />
+                        android:text="Cahaya Terang" />
 
                     <TextView
                         android:id="@+id/tvLightStatus"
@@ -429,7 +429,7 @@
                         style="@style/TextAppearance.SANTAP.SectionLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="04 • Magnetic Field" />
+                        android:text="Arah Kompas" />
 
                     <TextView
                         android:id="@+id/tvMagnetValue"
@@ -437,7 +437,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Azimuth: 0° (Utara)" />
+                        android:text="Menghadap Utara (0°)" />
 
                     <TextView
                         android:id="@+id/tvMagnetStatus"
@@ -457,7 +457,7 @@
                         android:backgroundTint="@color/santap_surface_variant"
                         android:gravity="center"
                         android:paddingVertical="6dp"
-                        android:text="Buka Kompas →"
+                        android:text="Buka Peta &amp; Arah →"
                         android:textColor="@color/santap_text_primary"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -477,7 +477,7 @@
                 android:layout_height="wrap_content"
                 android:lineSpacingMultiplier="1.35"
                 android:padding="14dp"
-                android:text="Lifecycle Hygiene (5 Prinsip Emas): Seluruh sensor didaftarkan pada onResume() dengan SENSOR_DELAY_UI dan otomatis dihentikan (unregisterListener) pada onPause() agar hemat baterai."
+                android:text="Hemat Baterai: Seluruh fitur pintar hanya aktif saat aplikasi dibuka dan otomatis beristirahat ketika layar ditutup."
                 android:textColor="@color/santap_text_muted"
                 android:textSize="12sp" />
         </com.google.android.material.card.MaterialCardView>

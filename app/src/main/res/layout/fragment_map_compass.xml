@@ -374,7 +374,7 @@
                     android:focusable="true"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="4dp"
-                    android:text="Sensor"
+                    android:text="Auto"
                     android:textColor="@color/santap_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -444,7 +444,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:fontFeatureSettings="tnum"
-                    android:text="1.2 km • ±4 menit (OSRM)"
+                    android:text="1.2 km • ±4 menit"
                     android:textColor="@color/santap_text_primary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -592,7 +592,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            android:text="Muat POI Sekitar"
+            android:text="Cari Tempat Sekitar"
             android:textAllCaps="false"
             android:textColor="@color/santap_text_primary"
             android:textSize="12sp"
@@ -719,7 +719,7 @@
                         android:background="@drawable/bg_pill_badge"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="3dp"
-                        android:text="● RUTE OSRM AKTIF"
+                        android:text="● RUTE AKTIF"
                         android:textColor="@color/santap_primary"
                         android:textSize="9.5sp"
                         android:textStyle="bold" />

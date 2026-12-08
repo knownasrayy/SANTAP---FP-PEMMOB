@@ -109,8 +109,8 @@ public final class MoodVisualPalette {
             return new PaletteSpec(
                     ThemeMode.CALM,
                     "Stres Teduh",
-                    "Palet Twilight Indigo-Mint aktif otomatis untuk menenangkan mata.",
-                    "Mood aktif: Stres (Tema UI & Peta Teduh)",
+                    "Tampilan peta teduh aktif agar lebih nyaman di mata.",
+                    "Suasana: Tenang & Teduh",
                     0xFF1A6B6A,
                     isNightMode ? 0xFF163234 : 0xFFE0F2F1,
                     0xFF124E4D,
@@ -128,8 +128,8 @@ public final class MoodVisualPalette {
             return new PaletteSpec(
                     ThemeMode.FRESH,
                     "Senang Segar",
-                    "Palet Botanical Sage-Emerald aktif untuk suasana cerah & segar.",
-                    "Mood aktif: Senang (Tema Botanical Segar)",
+                    "Tampilan peta cerah & segar aktif.",
+                    "Suasana: Cerah & Segar",
                     0xFF15803D,
                     isNightMode ? 0xFF183324 : 0xFFE7F6EC,
                     0xFF14532D,
@@ -146,8 +146,8 @@ public final class MoodVisualPalette {
         return new PaletteSpec(
                 ThemeMode.WARM,
                 "Lelah Hangat",
-                "Palet Warm Parchment Terracotta aktif untuk rasa hangat & nyaman.",
-                "Mood aktif: Hangat & Nyaman (Terracotta)",
+                "Tampilan peta hangat & nyaman aktif.",
+                "Suasana: Hangat & Nyaman",
                 isNightMode ? 0xFFD84A0A : 0xFFC84300,
                 isNightMode ? 0xFF36231B : 0xFFFDEEE4,
                 0xFF9A3200,

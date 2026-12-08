@@ -175,6 +175,105 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
+                <!-- Interactive SANTAP AI Companion Notification & 1-Tap Feedback Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardDetailAiNotif"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/santap_surface"
+                    app:cardCornerRadius="@dimen/radius_lg"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/santap_primary"
+                    app:strokeWidth="1.5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/ivDetailAiNotifIcon"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_auto_awesome"
+                                app:tint="@color/santap_primary" />
+
+                            <TextView
+                                android:id="@+id/tvDetailAiNotifTitle"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:letterSpacing="0.05"
+                                android:text="SANTAP AI • RESPONS INTERAKTIF"
+                                android:textColor="@color/santap_primary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvDetailAiGreeting"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:lineSpacingMultiplier="1.35"
+                            android:text="Pilihan bagus! Tempat ini sangat cocok dengan suasana hatimu saat ini. Apakah rekomendasi ini pas buatmu?"
+                            android:textColor="@color/santap_text_primary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnAiFeedbackLike"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="👍 Cocok Banget"
+                                android:textAllCaps="false"
+                                android:textColor="@color/santap_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/santap_primary_soft"
+                                app:cornerRadius="@dimen/radius_sm" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnAiFeedbackNext"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="38dp"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="↻ Cari Alternatif"
+                                android:textAllCaps="false"
+                                android:textColor="@color/santap_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="@dimen/radius_sm"
+                                app:strokeColor="@color/santap_border"
+                                app:strokeWidth="1dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
             <!-- Kartu 3-Factor AI Breakdown (Interactive UI/UX Revision v2) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
@@ -381,7 +480,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:fontFeatureSettings="tnum"
-                            android:text="Azimuth: 0° • Bearing: 145°"
+                            android:text="Arah HP: 0° • Arah Tujuan: 145°"
                             android:textColor="@color/santap_text_muted"
                             android:textSize="13sp" />
 
@@ -390,7 +489,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="● Sensor Kompas Aktif"
+                            android:text="● Kompas Siap Digunakan"
                             android:textColor="@color/score_high"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -491,7 +590,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:text="Gambar Rute Jalan di Peta (OSRM) →"
+            android:text="Lihat Rute di Peta →"
             android:textAllCaps="false"
             android:textColor="@color/santap_primary"
             android:textSize="13.5sp"

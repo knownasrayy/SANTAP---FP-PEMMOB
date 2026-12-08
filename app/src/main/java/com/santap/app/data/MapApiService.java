@@ -186,7 +186,7 @@ public class MapApiService {
 
                 String street = tags.optString("addr:street", "");
                 String address = street.isEmpty()
-                        ? String.format(Locale.US, "OpenStreetMap • %.4f, %.4f", pLat, pLon)
+                        ? "Sekitar lokasi kamu"
                         : street;
 
                 Place place = new Place(
@@ -203,7 +203,7 @@ public class MapApiService {
                         moodTags,
                         "day,night,rain,hot",
                         76 + (i % 18),
-                        "Data lokasi nyata dari OpenStreetMap (" + category + ") di sekitar posisimu."
+                        "Tempat kuliner " + category.toLowerCase(Locale.ROOT) + " terdekat di sekitar lokasimu."
                 );
                 result.add(place);
                 if (result.size() >= 25) break;

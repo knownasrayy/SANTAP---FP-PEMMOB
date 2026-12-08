@@ -3,6 +3,8 @@ package com.santap.app.ui.detail;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Color;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -11,6 +13,8 @@ import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -24,17 +28,23 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.snackbar.Snackbar;
 import com.santap.app.R;
 import com.santap.app.data.SantapRepository;
 import com.santap.app.data.model.Place;
+import com.santap.app.ui.common.AiInteractiveFeedback;
+import com.santap.app.ui.common.MoodVisualPalette;
 import com.santap.app.ui.common.PlacePhotoResolver;
 import com.santap.app.ui.common.SantapMotion;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class PlaceDetailActivity extends AppCompatActivity implements SensorEventListener {
 
     public static final String EXTRA_PLACE_ID = "extra_place_id";
+    public static final String EXTRA_SHOW_AI_FEEDBACK = "extra_show_ai_feedback";
 
     private Place place;
     private SantapRepository repository;
@@ -99,6 +109,13 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
         tvCompassStatus = findViewById(R.id.tvCompassStatus);
         ivCompassNeedle = findViewById(R.id.ivCompassNeedle);
         ChipGroup cgVibeTags = findViewById(R.id.cgDetailVibeTags);
+        MaterialCardView cardDetailAiNotif = findViewById(R.id.cardDetailAiNotif);
+        ImageView ivDetailAiNotifIcon = findViewById(R.id.ivDetailAiNotifIcon);
+        TextView tvDetailAiNotifTitle = findViewById(R.id.tvDetailAiNotifTitle);
+        TextView tvDetailAiGreeting = findViewById(R.id.tvDetailAiGreeting);
+        MaterialButton btnAiFeedbackLike = findViewById(R.id.btnAiFeedbackLike);
+        MaterialButton btnAiFeedbackNext = findViewById(R.id.btnAiFeedbackNext);
+        View stickyDetailBottomBar = findViewById(R.id.stickyDetailBottomBar);
         btnToggleFavorite = findViewById(R.id.btnToggleFavorite);
         MaterialButton btnRouteInMap = findViewById(R.id.btnRouteInMap);
         MaterialButton btnNavigate = findViewById(R.id.btnNavigate);
@@ -106,8 +123,78 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
         btnBack.setOnClickListener(v -> finish());
 
         if (place != null) {
+            boolean isNight = (getResources().getConfiguration().uiMode
+                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            String activeMood = repository.getActiveMood();
+            MoodVisualPalette.PaletteSpec moodPalette = MoodVisualPalette.forMood(activeMood, isNight);
+
             if (ivDetailHeroPhoto != null) {
                 ivDetailHeroPhoto.setImageResource(PlacePhotoResolver.resolveDetailHeroRes(place));
+            }
+            if (cardDetailAiNotif != null) {
+                cardDetailAiNotif.setStrokeColor(moodPalette.accentColor);
+                if (ivDetailAiNotifIcon != null) {
+                    ivDetailAiNotifIcon.setImageTintList(ColorStateList.valueOf(moodPalette.accentColor));
+                }
+                if (tvDetailAiNotifTitle != null) {
+                    tvDetailAiNotifTitle.setTextColor(moodPalette.accentColor);
+                    tvDetailAiNotifTitle.setText("SANTAP AI • MODE " + activeMood.toUpperCase(Locale.ROOT));
+                }
+                if (tvDetailAiGreeting != null) {
+                    tvDetailAiGreeting.setText(AiInteractiveFeedback.buildDetailGreeting(
+                            place, activeMood, repository.isCurrentRaining()));
+                }
+                SantapMotion.animateHeroEntrance(cardDetailAiNotif, 80L);
+            }
+            if (btnAiFeedbackLike != null) {
+                boolean alreadyLiked = place.getVibeTags().contains("Cocok AI");
+                styleAiLikeButton(btnAiFeedbackLike, alreadyLiked, moodPalette);
+                btnAiFeedbackLike.setOnClickListener(v -> {
+                    v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                    SantapMotion.animateSelectionPop(btnAiFeedbackLike);
+                    List<String> updatedTags = new ArrayList<>(place.getVibeTags());
+                    if (!updatedTags.contains("Cocok AI")) {
+                        updatedTags.add("Cocok AI");
+                        repository.updatePlaceVibeTags(place, updatedTags);
+                        Chip newChip = new Chip(this);
+                        newChip.setText("Cocok AI");
+                        newChip.setClickable(false);
+                        cgVibeTags.addView(newChip);
+                    }
+                    styleAiLikeButton(btnAiFeedbackLike, true, moodPalette);
+                    if (tvDetailAiGreeting != null) {
+                        tvDetailAiGreeting.setText("Terima kasih! Seleramu sudah dicatat AI agar rekomendasi untuk mood "
+                                + activeMood + " semakin tepat.");
+                    }
+                    showAiSnackbar(stickyDetailBottomBar, AiInteractiveFeedback.buildPositiveFeedbackAck(place), moodPalette);
+                });
+            }
+            if (btnAiFeedbackNext != null) {
+                btnAiFeedbackNext.setOnClickListener(v -> {
+                    v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                    SantapMotion.animateSelectionPop(btnAiFeedbackNext);
+                    Place nextCandidate = findNextAlternativePlace(place);
+                    if (nextCandidate == null) {
+                        showAiSnackbar(stickyDetailBottomBar,
+                                AiInteractiveFeedback.buildNextAlternativeNotice(null, activeMood), moodPalette);
+                        return;
+                    }
+                    Toast.makeText(this,
+                            AiInteractiveFeedback.buildNextAlternativeNotice(nextCandidate, activeMood),
+                            Toast.LENGTH_SHORT).show();
+                    Intent nextIntent = new Intent(this, PlaceDetailActivity.class);
+                    nextIntent.putExtra(EXTRA_PLACE_ID, nextCandidate.getId());
+                    nextIntent.putExtra(EXTRA_SHOW_AI_FEEDBACK, true);
+                    startActivity(nextIntent);
+                    finish();
+                });
+            }
+            if (getIntent().getBooleanExtra(EXTRA_SHOW_AI_FEEDBACK, false) && stickyDetailBottomBar != null) {
+                stickyDetailBottomBar.post(() -> showAiSnackbar(
+                        stickyDetailBottomBar,
+                        AiInteractiveFeedback.buildCardTapNotification(place, activeMood, repository.isCurrentRaining()),
+                        moodPalette
+                ));
             }
             chipCategory.setText(place.getCategory());
             tvPlaceName.setText(place.getName());
@@ -200,10 +287,55 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
         }
         hasCompassHardware = (accelerometer != null && magnetometer != null);
         if (!hasCompassHardware) {
-            tvCompassAngle.setText("Sensor Kompas tidak tersedia di perangkat ini");
-            tvCompassStatus.setText("● Tidak Tersedia (Fallback UI)");
+            tvCompassAngle.setText("Kompas arah belum tersedia di HP ini");
+            tvCompassStatus.setText("● Belum Tersedia di HP Ini");
             tvCompassStatus.setTextColor(ContextCompat.getColor(this, R.color.santap_danger));
         }
+    }
+
+    private void styleAiLikeButton(
+            MaterialButton button,
+            boolean liked,
+            MoodVisualPalette.PaletteSpec palette
+    ) {
+        if (liked) {
+            button.setText("✓ Dicatat AI");
+            button.setBackgroundTintList(ColorStateList.valueOf(palette.accentColor));
+            button.setTextColor(Color.WHITE);
+        } else {
+            button.setText("👍 Cocok Banget");
+            button.setBackgroundTintList(ColorStateList.valueOf(palette.accentSoftColor));
+            button.setTextColor(palette.accentColor);
+        }
+    }
+
+    private Place findNextAlternativePlace(Place current) {
+        List<Place> candidates = repository.getCulinaryPlacesSnapshot();
+        if (candidates == null || candidates.size() <= 1) {
+            return null;
+        }
+        int currentIndex = -1;
+        for (int i = 0; i < candidates.size(); i++) {
+            if (candidates.get(i).getId() == current.getId()) {
+                currentIndex = i;
+                break;
+            }
+        }
+        int nextIndex = (currentIndex >= 0 && currentIndex + 1 < candidates.size()) ? currentIndex + 1 : 0;
+        Place candidate = candidates.get(nextIndex);
+        return candidate.getId() != current.getId() ? candidate : null;
+    }
+
+    private void showAiSnackbar(View anchorView, String message, MoodVisualPalette.PaletteSpec palette) {
+        if (anchorView == null || isFinishing()) {
+            return;
+        }
+        Snackbar sb = Snackbar.make(anchorView, message, Snackbar.LENGTH_LONG);
+        sb.setAnchorView(anchorView);
+        sb.setBackgroundTint(palette.accentDeepColor);
+        sb.setTextColor(Color.WHITE);
+        sb.setTextMaxLines(3);
+        sb.show();
     }
 
     private void updateFavoriteButtonText() {
@@ -265,7 +397,7 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
                 if (now - lastCompassTextMs >= COMPASS_TEXT_THROTTLE_MS) {
                     lastCompassTextMs = now;
                     tvCompassAngle.setText(String.format(Locale.getDefault(),
-                            "Azimuth: %.0f° • Bearing: %.0f°", smoothedAzimuth, targetBearing));
+                            "Arah HP: %.0f° • Arah Tujuan: %.0f°", smoothedAzimuth, targetBearing));
                 }
             }
         }
@@ -278,7 +410,7 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
                 tvCompassStatus.setText("● Akurasi Tinggi");
                 tvCompassStatus.setTextColor(ContextCompat.getColor(this, R.color.score_high));
             } else {
-                tvCompassStatus.setText("● Sensor Kompas Aktif");
+                tvCompassStatus.setText("● Kompas Siap Digunakan");
                 tvCompassStatus.setTextColor(ContextCompat.getColor(this, R.color.score_medium));
             }
         }

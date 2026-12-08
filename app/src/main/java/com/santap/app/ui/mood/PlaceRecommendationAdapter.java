@@ -116,13 +116,18 @@ public class PlaceRecommendationAdapter extends RecyclerView.Adapter<PlaceRecomm
         if (holder.ivAiReasonIcon != null) {
             holder.ivAiReasonIcon.setImageTintList(ColorStateList.valueOf(palette.accentColor));
         }
+        holder.itemView.setOnClickListener(v -> {
+            SantapMotion.animateSelectionPop(holder.itemView);
+            listener.onPlaceClick(place);
+        });
         if (holder.btnCardDetail != null) {
             holder.btnCardDetail.setBackgroundTintList(ColorStateList.valueOf(palette.accentSoftColor));
             holder.btnCardDetail.setTextColor(palette.accentColor);
-            holder.btnCardDetail.setOnClickListener(v -> listener.onPlaceClick(place));
+            holder.btnCardDetail.setOnClickListener(v -> {
+                SantapMotion.animateSelectionPop(holder.btnCardDetail);
+                listener.onPlaceClick(place);
+            });
         }
-
-        holder.itemView.setOnClickListener(v -> listener.onPlaceClick(place));
         if (holder.btnCardFavorite != null) {
             bindFavoriteButton(holder.btnCardFavorite, place.isFavorite(), palette);
             holder.btnCardFavorite.setOnClickListener(v -> {

@@ -127,7 +127,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:text="Open-Meteo ↻"
+                                android:text="Perbarui Cuaca ↻"
                                 android:textColor="@color/santap_on_primary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -514,7 +514,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Accelerometer • Weighted Top-N"
+                    android:text="Kocok HP-mu untuk pilihan acak instan"
                     android:textColor="@color/santap_text_muted"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -552,7 +552,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum"
-                android:text="36 POI Surabaya"
+                android:text="36 Tempat Sekitar"
                 android:textColor="@color/santap_primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />

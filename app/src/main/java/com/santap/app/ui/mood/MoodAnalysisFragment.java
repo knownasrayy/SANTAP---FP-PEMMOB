@@ -14,6 +14,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,13 +34,14 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.santap.app.R;
-import com.santap.app.ai.model.ParsedMoodIntent;
 import com.santap.app.ai.model.ScoredPlace;
 import com.santap.app.data.SantapRepository;
 import com.santap.app.data.SessionManager;
 import com.santap.app.data.model.Place;
+import com.santap.app.ui.common.AiInteractiveFeedback;
 import com.santap.app.ui.common.AtmosphericShaderView;
 import com.santap.app.ui.common.MoodVisualPalette;
 import com.santap.app.ui.common.PlacePhotoResolver;
@@ -118,7 +120,7 @@ public class MoodAnalysisFragment extends Fragment
             btnHeroRefreshWeather.setOnClickListener(v -> {
                 SantapMotion.animateSelectionPop(btnHeroRefreshWeather);
                 repository.refreshWeatherAsync(requireContext(), true);
-                Toast.makeText(requireContext(), "Menyegarkan cuaca Open-Meteo...", Toast.LENGTH_SHORT).show();
+                showMoodSnackbar("Memperbarui informasi cuaca sekitar...");
             });
         }
         if (btnHeroOpenMap != null) {
@@ -273,7 +275,7 @@ public class MoodAnalysisFragment extends Fragment
 
     private void updatePoiCountBadge(int count) {
         if (tvPoiCount != null) {
-            tvPoiCount.setText(count + " POI Surabaya");
+            tvPoiCount.setText(count + " Tempat Sekitar");
         }
     }
 
@@ -320,7 +322,7 @@ public class MoodAnalysisFragment extends Fragment
             btnSendPrompt.setEnabled(false);
         }
         if (allowOnlineLlm && !repository.isLocalMlModelLoaded()) {
-            Toast.makeText(requireContext(), "Menganalisis perasaan & cuaca dengan Gemini AI...", Toast.LENGTH_SHORT).show();
+            showMoodSnackbar("Mencari rekomendasi paling pas untukmu...");
         }
 
         String initialPrefCsv = getInitialFoodPrefCsv();
@@ -349,27 +351,14 @@ public class MoodAnalysisFragment extends Fragment
 
                 if (result != null && result.scoredPlaces != null && !result.scoredPlaces.isEmpty()) {
                     ScoredPlace top = result.scoredPlaces.get(0);
-                    String modeLabel;
-                    if (ParsedMoodIntent.SOURCE_LLM_API.equals(top.analysisSource)) {
-                        modeLabel = "Gemini AI";
-                    } else if (ParsedMoodIntent.SOURCE_LOCAL_ML.equals(top.analysisSource)) {
-                        int confPct = result.intent != null ? Math.round(result.intent.confidence * 100f) : 0;
-                        modeLabel = "ML Kaggle " + confPct + "%";
-                    } else {
-                        modeLabel = "Offline AI";
-                    }
-                    String latencyLabel = result.elapsedMs >= 1000
-                            ? String.format(Locale.ROOT, "%.1f dtk", result.elapsedMs / 1000.0)
-                            : result.elapsedMs + " ms";
                     String msg = String.format(
                             Locale.ROOT,
-                            "%s (%s) • Top #1: %s (%d%%)",
-                            modeLabel,
-                            latencyLabel,
+                            "✦ Pilihan terbaik untuk mood %s: %s (%d%% cocok)",
+                            selectedMood,
                             top.place.getName(),
                             Math.round(top.totalScore)
                     );
-                    Toast.makeText(getContext(), msg, Toast.LENGTH_SHORT).show();
+                    showMoodSnackbar(msg);
                 }
             });
         });
@@ -422,7 +411,7 @@ public class MoodAnalysisFragment extends Fragment
         if (ivShakePhoto != null) {
             ivShakePhoto.setImageResource(PlacePhotoResolver.resolvePhotoRes(top));
         }
-        tvDelta.setText(String.format(Locale.US, "⚡  SHAKE TERDETEKSI • Δg %.1f", deltaG));
+        tvDelta.setText("⚡  PILIHAN ACAK INSTAN");
         int score = top.getAiScore();
         String scoreLabel = score >= 75 ? "Sangat Cocok" : (score >= 50 ? "Cukup Cocok" : "Alternatif");
         int scoreColorRes = score >= 75 ? R.color.score_high : (score >= 50 ? R.color.score_medium : R.color.score_low);
@@ -476,9 +465,32 @@ public class MoodAnalysisFragment extends Fragment
         return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
+    private void showMoodSnackbar(String message) {
+        View root = getView();
+        if (root == null || !isAdded() || getContext() == null) {
+            return;
+        }
+        boolean isNight = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        MoodVisualPalette.PaletteSpec palette = MoodVisualPalette.forMood(selectedMood, isNight);
+        Snackbar sb = Snackbar.make(root, message, Snackbar.LENGTH_SHORT);
+        sb.setBackgroundTint(palette.accentDeepColor);
+        sb.setTextColor(android.graphics.Color.WHITE);
+        sb.setTextMaxLines(3);
+        sb.show();
+    }
+
     private void openPlaceDetail(Place place) {
+        if (!isAdded() || getContext() == null) {
+            return;
+        }
+        View root = getView();
+        if (root != null) {
+            root.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+        }
         Intent intent = new Intent(requireContext(), PlaceDetailActivity.class);
         intent.putExtra(PlaceDetailActivity.EXTRA_PLACE_ID, place.getId());
+        intent.putExtra(PlaceDetailActivity.EXTRA_SHOW_AI_FEEDBACK, true);
         startActivity(intent);
     }
 
