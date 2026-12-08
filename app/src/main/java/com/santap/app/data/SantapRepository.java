@@ -112,6 +112,8 @@ public class SantapRepository {
     private int pendingNightMode = AppCompatDelegate.MODE_NIGHT_UNSPECIFIED;
     private long pendingNightModeSinceMs = 0L;
     private static final long LUX_THEME_DWELL_MS = 1200L;
+    private static final long WEATHER_CACHE_MAX_AGE_MS = 3 * 60 * 60 * 1000L;
+    private volatile String lastAnalysisPrompt = "";
 
     // Live context state (diperbarui dari MapCompassFragment / SensorDashboardFragment / Open-Meteo)
     private double currentLat = DEFAULT_LAT;
@@ -121,13 +123,13 @@ public class SantapRepository {
     private boolean hasRealLocationFix = false;
     private String currentLocationSource = "Default Surabaya";
     private boolean currentGpsProviderEnabled = true;
-    private float currentTempC = 26.0f;
-    private int currentHumidityPercent = 82;
-    private int currentWeatherCode = 61;
-    private boolean currentIsRaining = true;
+    private float currentTempC = 29.0f;
+    private int currentHumidityPercent = 70;
+    private int currentWeatherCode = 2;
+    private boolean currentIsRaining = false;
     private float currentAmbientLux = 30.0f;
     private boolean currentIsDay = isDayByLocalClock();
-    private String currentWeatherSummary = "26°C • Hujan Ringan";
+    private String currentWeatherSummary = "29°C • Cerah Berawan";
     private String currentDayNight = currentIsDay ? "Siang" : "Malam";
     private String currentWeatherSource = WeatherApiService.SOURCE_OFFLINE_DEFAULT;
 
@@ -563,7 +565,8 @@ public class SantapRepository {
             AiAnalysisCallback callback
     ) {
         userHasAnalyzedManually = true;
-        boolean hasPromptText = promptText != null && !promptText.trim().isEmpty();
+        this.lastAnalysisPrompt = promptText != null ? promptText.trim() : "";
+        boolean hasPromptText = !this.lastAnalysisPrompt.isEmpty();
         if (!hasPromptText && selectedMood != null && !selectedMood.trim().isEmpty()) {
             activeMood = selectedMood.trim();
         }
@@ -592,12 +595,16 @@ public class SantapRepository {
      * dan mencatat log dengan triggered_by_shake = true.
      */
     public void triggerShakeRecommendationAsync(AiAnalysisCallback callback) {
+        triggerShakeRecommendationAsync(false, callback);
+    }
+
+    public void triggerShakeRecommendationAsync(boolean bypassDebounce, AiAnalysisCallback callback) {
         // Pastikan baseline sudah tersedia sebelum shake pertama kali
         if (places.isEmpty()) {
             return;
         }
         userHasAnalyzedManually = true;
-        aiEngine.onShakeDetected(DEFAULT_LOCAL_USER_ID, result -> {
+        aiEngine.onShakeDetected(DEFAULT_LOCAL_USER_ID, bypassDebounce, result -> {
             if (result != null && result.scoredPlaces != null && !result.scoredPlaces.isEmpty()) {
                 applyScoredResultsToRepository(result.scoredPlaces);
                 appendHistoryFromResult("Shake", "Acak ulang rekomendasi AI", result);
@@ -1133,7 +1140,11 @@ public class SantapRepository {
         weatherCacheLoaded = true;
         SharedPreferences prefs = context.getApplicationContext()
                 .getSharedPreferences(WEATHER_CACHE_PREFS, Context.MODE_PRIVATE);
-        if (!prefs.contains("summary")) {
+        if (!prefs.contains("summary") || !prefs.getBoolean("cache_v2", false)) {
+            return;
+        }
+        long fetchedAtMs = prefs.getLong("fetched_at_ms", 0L);
+        if (fetchedAtMs <= 0L || (System.currentTimeMillis() - fetchedAtMs) > WEATHER_CACHE_MAX_AGE_MS) {
             return;
         }
         float tempC = prefs.getFloat("temp_c", currentTempC);
@@ -1187,6 +1198,8 @@ public class SantapRepository {
         if (snapshot == null) {
             return;
         }
+        boolean prevIsRaining = this.currentIsRaining;
+        float prevTempC = this.currentTempC;
         updateWeatherContext(
                 snapshot.tempC,
                 snapshot.weatherCode,
@@ -1197,9 +1210,11 @@ public class SantapRepository {
         this.currentHumidityPercent = snapshot.humidityPercent;
         this.currentWeatherSource = snapshot.source;
         this.lastWeatherFetchMs = snapshot.fetchedAtMs;
-        // Perbarui baseline rekomendasi awal agar selaras cuaca Open-Meteo terkini (BUG-SANTAP-014)
-        if (!userHasAnalyzedManually && !places.isEmpty()) {
-            scoreSynchronouslyOffline("lelah", "", "");
+        // Perbarui baseline/alasan rekomendasi jika cuaca nyata berubah vs cache/default awal
+        if (!places.isEmpty() && (!userHasAnalyzedManually
+                || prevIsRaining != snapshot.isRaining
+                || Math.abs(prevTempC - snapshot.tempC) >= 2.0f)) {
+            scoreSynchronouslyOffline(activeMood, lastAnalysisPrompt, "");
         }
     }
 
@@ -1209,6 +1224,7 @@ public class SantapRepository {
         }
         appContext.getSharedPreferences(WEATHER_CACHE_PREFS, Context.MODE_PRIVATE)
                 .edit()
+                .putBoolean("cache_v2", true)
                 .putFloat("temp_c", snapshot.tempC)
                 .putInt("humidity_percent", snapshot.humidityPercent)
                 .putInt("weather_code", snapshot.weatherCode)

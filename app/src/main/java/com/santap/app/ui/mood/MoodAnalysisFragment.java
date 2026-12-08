@@ -14,6 +14,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.speech.RecognizerIntent;
 import android.text.TextUtils;
 import android.view.HapticFeedbackConstants;
@@ -47,6 +48,7 @@ import com.santap.app.data.SantapRepository;
 import com.santap.app.data.SessionManager;
 import com.santap.app.data.model.Place;
 import com.santap.app.data.remote.LlmRequestResponse;
+import com.santap.app.sensor.ShakeDetector;
 import com.santap.app.ui.common.AiInteractiveFeedback;
 import com.santap.app.ui.common.AtmosphericShaderView;
 import com.santap.app.ui.common.MoodVisualPalette;
@@ -69,8 +71,13 @@ import java.util.Set;
 public class MoodAnalysisFragment extends Fragment
         implements SensorEventListener, SantapRepository.WeatherContextListener {
 
-    private static final float SHAKE_THRESHOLD_DELTA_G = 12.0f;
-    private static final long SHAKE_DEBOUNCE_MS = 1000L;
+    private SensorManager sensorManager;
+    private Sensor accelerometer;
+    private final ShakeDetector shakeDetector = new ShakeDetector();
+    private BottomSheetDialog activeShakeSheet;
+    private View activeShakeSheetView;
+    private boolean isShakeInFlight = false;
+    private long shakeInFlightSinceMs = 0L;
 
     private SantapRepository repository;
     private SessionManager sessionManager;
@@ -118,11 +125,6 @@ public class MoodAnalysisFragment extends Fragment
     private String[] moodLabels;
     private String selectedMood = "Lelah";
     private boolean isAnalyzing = false;
-
-    private SensorManager sensorManager;
-    private Sensor accelerometer;
-    private long lastShakeTimeMs = 0L;
-    private BottomSheetDialog activeShakeSheet;
 
     @Nullable
     @Override
@@ -241,7 +243,7 @@ public class MoodAnalysisFragment extends Fragment
         });
         bannerShake.setOnClickListener(v -> {
             SantapMotion.animateSelectionPop(bannerShake);
-            triggerShakeAction(14.2);
+            triggerShakeAction(true);
         });
 
         if (btnResetAiChat != null) {
@@ -599,14 +601,38 @@ public class MoodAnalysisFragment extends Fragment
         }
     }
 
-    private void triggerShakeAction(double deltaG) {
-        repository.triggerShakeRecommendationAsync(result -> {
+    private boolean isShakeSheetVisible() {
+        return activeShakeSheet != null && activeShakeSheet.isShowing();
+    }
+
+    private boolean isShakeRequestActive() {
+        return isShakeInFlight && (SystemClock.uptimeMillis() - shakeInFlightSinceMs) < 1500L;
+    }
+
+    private void triggerShakeAction(boolean manualTrigger) {
+        if (!manualTrigger && isShakeSheetVisible()) {
+            return;
+        }
+        if (isShakeRequestActive()) {
+            return;
+        }
+        isShakeInFlight = true;
+        shakeInFlightSinceMs = SystemClock.uptimeMillis();
+        repository.triggerShakeRecommendationAsync(manualTrigger, result -> {
             Activity activity = getActivity();
-            if (activity == null || result == null || result.scoredPlaces == null || result.scoredPlaces.isEmpty()) {
+            if (activity == null) {
+                isShakeInFlight = false;
                 return;
             }
             activity.runOnUiThread(() -> {
+                isShakeInFlight = false;
                 if (!isAdded() || getContext() == null || getView() == null || activity.isFinishing()) {
+                    return;
+                }
+                if (result == null || result.scoredPlaces == null || result.scoredPlaces.isEmpty()) {
+                    return;
+                }
+                if (!manualTrigger && isShakeSheetVisible()) {
                     return;
                 }
                 List<Place> updated = repository.getCulinaryPlacesSnapshot();
@@ -615,23 +641,47 @@ public class MoodAnalysisFragment extends Fragment
                     adapter.submitPlaces(updated);
                 }
                 Place top = result.scoredPlaces.get(0).place;
-                showShakeBottomSheet(top, deltaG);
+                showShakeBottomSheet(top, manualTrigger);
             });
         });
     }
 
-    private void showShakeBottomSheet(Place top, double deltaG) {
+    private void showShakeBottomSheet(Place top, boolean manualTrigger) {
         Context ctx = getContext();
         if (ctx == null || !isAdded()) {
             return;
         }
-        if (activeShakeSheet != null && activeShakeSheet.isShowing()) {
-            activeShakeSheet.dismiss();
+        if (isShakeSheetVisible() && activeShakeSheetView != null) {
+            // Saat sheet sudah terbuka, jangan dismiss+show agar tidak berkedip muncul-hilang.
+            if (manualTrigger) {
+                bindShakeSheetContent(ctx, activeShakeSheet, activeShakeSheetView, top);
+                View cardSpotlight = activeShakeSheetView.findViewById(R.id.cardShakeSpotlight);
+                if (cardSpotlight != null) {
+                    SantapMotion.animateSelectionPop(cardSpotlight);
+                }
+            }
+            return;
         }
         BottomSheetDialog sheet = new BottomSheetDialog(ctx);
         View sheetView = LayoutInflater.from(ctx).inflate(R.layout.bottom_sheet_shake_result, null);
         sheet.setContentView(sheetView);
+        bindShakeSheetContent(ctx, sheet, sheetView, top);
+        sheet.setOnDismissListener(dialog -> {
+            if (activeShakeSheet == sheet) {
+                activeShakeSheet = null;
+                activeShakeSheetView = null;
+            }
+            shakeDetector.resetForCooldown(SystemClock.uptimeMillis(), 900L);
+        });
 
+        activeShakeSheet = sheet;
+        activeShakeSheetView = sheetView;
+        sheet.show();
+        View cardSpotlight = sheetView.findViewById(R.id.cardShakeSpotlight);
+        SantapMotion.animateHeroEntrance(cardSpotlight, 60L);
+    }
+
+    private void bindShakeSheetContent(Context ctx, BottomSheetDialog sheet, View sheetView, Place top) {
         TextView tvDelta = sheetView.findViewById(R.id.tvShakeDeltaBadge);
         ImageView ivShakePhoto = sheetView.findViewById(R.id.ivShakePhoto);
         MaterialCardView cardScore = sheetView.findViewById(R.id.cardShakeScore);
@@ -639,7 +689,6 @@ public class MoodAnalysisFragment extends Fragment
         TextView tvName = sheetView.findViewById(R.id.tvShakePlaceName);
         TextView tvMeta = sheetView.findViewById(R.id.tvShakePlaceMeta);
         TextView tvReason = sheetView.findViewById(R.id.tvShakePlaceReason);
-        View cardSpotlight = sheetView.findViewById(R.id.cardShakeSpotlight);
         MaterialButton btnReroll = sheetView.findViewById(R.id.btnShakeReroll);
         MaterialButton btnShakeShare = sheetView.findViewById(R.id.btnShakeShare);
         MaterialButton btnOpenDetail = sheetView.findViewById(R.id.btnShakeOpenDetail);
@@ -661,7 +710,7 @@ public class MoodAnalysisFragment extends Fragment
 
         btnReroll.setOnClickListener(v -> {
             SantapMotion.animateSelectionPop(btnReroll);
-            triggerShakeAction(13.8);
+            triggerShakeAction(true);
         });
         if (btnShakeShare != null) {
             btnShakeShare.setOnClickListener(v -> {
@@ -674,10 +723,6 @@ public class MoodAnalysisFragment extends Fragment
             sheet.dismiss();
             openPlaceDetail(top);
         });
-
-        activeShakeSheet = sheet;
-        sheet.show();
-        SantapMotion.animateHeroEntrance(cardSpotlight, 60L);
     }
 
     private String getInitialFoodPrefCsv() {
@@ -769,6 +814,7 @@ public class MoodAnalysisFragment extends Fragment
             updatePoiCountBadge(updated.size());
             adapter.submitPlaces(updated);
         }
+        shakeDetector.reset();
         if (sensorManager != null && accelerometer != null) {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
         }
@@ -797,12 +843,12 @@ public class MoodAnalysisFragment extends Fragment
             }
         }
         if (repository != null && repository.consumePendingShakeTestInAi()) {
-            lastShakeTimeMs = System.currentTimeMillis();
+            shakeDetector.resetForCooldown(SystemClock.uptimeMillis(), 1000L);
             View root = getView();
             if (root != null) {
-                root.post(() -> triggerShakeAction(14.2));
+                root.post(() -> triggerShakeAction(true));
             } else {
-                triggerShakeAction(14.2);
+                triggerShakeAction(true);
             }
         }
     }
@@ -810,6 +856,8 @@ public class MoodAnalysisFragment extends Fragment
     @Override
     public void onPause() {
         super.onPause();
+        isShakeInFlight = false;
+        shakeDetector.reset();
         if (repository != null) {
             repository.removeWeatherListener(this);
         }
@@ -820,26 +868,25 @@ public class MoodAnalysisFragment extends Fragment
 
     @Override
     public void onDestroyView() {
+        isShakeInFlight = false;
         if (activeShakeSheet != null && activeShakeSheet.isShowing()) {
             activeShakeSheet.dismiss();
         }
         activeShakeSheet = null;
+        activeShakeSheetView = null;
         super.onDestroyView();
     }
 
     @Override
     public void onSensorChanged(SensorEvent event) {
         if (event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
-        float x = event.values[0];
-        float y = event.values[1];
-        float z = event.values[2];
-        double magnitude = Math.sqrt(x * x + y * y + z * z);
-        double deltaG = Math.abs(magnitude - 9.81);
-        long now = System.currentTimeMillis();
-        if (deltaG > SHAKE_THRESHOLD_DELTA_G && (now - lastShakeTimeMs) >= SHAKE_DEBOUNCE_MS) {
-            lastShakeTimeMs = now;
-            triggerShakeAction(deltaG);
+        long now = SystemClock.uptimeMillis();
+        boolean shaken = shakeDetector.onAccelerometerChanged(
+                event.values[0], event.values[1], event.values[2], now);
+        if (!shaken || isShakeSheetVisible() || isShakeRequestActive()) {
+            return;
         }
+        triggerShakeAction(false);
     }
 
     @Override

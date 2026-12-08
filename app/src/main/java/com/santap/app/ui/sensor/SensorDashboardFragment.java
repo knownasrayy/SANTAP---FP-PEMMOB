@@ -21,6 +21,7 @@ import androidx.fragment.app.Fragment;
 
 import com.santap.app.R;
 import com.santap.app.data.SantapRepository;
+import com.santap.app.sensor.ShakeDetector;
 import com.santap.app.ui.common.AtmosphericShaderView;
 import com.santap.app.ui.common.SantapMotion;
 import com.santap.app.ui.main.MainActivity;
@@ -31,8 +32,9 @@ public class SensorDashboardFragment extends Fragment
         implements SensorEventListener, SantapRepository.WeatherContextListener {
 
     private static final long UI_THROTTLE_MS = 120L;
-    private static final double SHAKE_THRESHOLD_DELTA_G = 12.0;
-    private static final long SHAKE_REDIRECT_DEBOUNCE_MS = 1000L;
+    private static final long SHAKE_REDIRECT_DEBOUNCE_MS = 1200L;
+
+    private final ShakeDetector shakeDetector = new ShakeDetector();
 
     private SantapRepository repository;
 
@@ -226,6 +228,7 @@ public class SensorDashboardFragment extends Fragment
             bindWeatherAndLocationUi();
         }
         if (sensorManager == null) return;
+        shakeDetector.reset();
         if (accelSensor != null) sensorManager.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI);
         if (lightSensor != null) sensorManager.registerListener(this, lightSensor, SensorManager.SENSOR_DELAY_UI);
         if (magnetSensor != null) sensorManager.registerListener(this, magnetSensor, SensorManager.SENSOR_DELAY_UI);
@@ -240,6 +243,7 @@ public class SensorDashboardFragment extends Fragment
         if (sensorManager != null) {
             sensorManager.unregisterListener(this);
         }
+        shakeDetector.reset();
     }
 
     @Override
@@ -252,16 +256,15 @@ public class SensorDashboardFragment extends Fragment
             }
             System.arraycopy(event.values, 0, accelData, 0, 3);
             hasAccel = true;
-            double mag = Math.sqrt(accelData[0] * accelData[0] + accelData[1] * accelData[1] + accelData[2] * accelData[2]);
-            double deltaG = Math.abs(mag - 9.81);
-            if (deltaG > SHAKE_THRESHOLD_DELTA_G && (now - lastShakeRedirectMs) >= SHAKE_REDIRECT_DEBOUNCE_MS) {
+            boolean shaken = shakeDetector.onAccelerometerChanged(accelData[0], accelData[1], accelData[2], now);
+            if (shaken && (now - lastShakeRedirectMs) >= SHAKE_REDIRECT_DEBOUNCE_MS) {
                 lastShakeRedirectMs = now;
                 openAiTabForShakeTest();
                 return;
             }
             if (now - lastAccelUiMs >= UI_THROTTLE_MS) {
                 lastAccelUiMs = now;
-                String state = deltaG > SHAKE_THRESHOLD_DELTA_G ? "Kocokan terdeteksi!" : "Siap dikocok";
+                String state = shakeDetector.isCandidateLinearMotion() ? "Kocokan terdeteksi!" : "Siap dikocok";
                 tvAccelValue.setText(state);
             }
         } else if (type == Sensor.TYPE_LIGHT) {

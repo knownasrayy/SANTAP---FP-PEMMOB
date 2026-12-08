@@ -74,4 +74,32 @@ public class WeatherApiServiceTest {
     public void parseWeatherJson_throwsOnMissingCurrentBlock() throws IOException {
         WeatherApiService.parseWeatherJson("{\"latitude\":-7.25}");
     }
+
+    @Test
+    public void parseWeatherJson_demotesTraceDrizzleNoiseWhenRainIsZero() throws IOException {
+        // Payload nyata Open-Meteo Surabaya siang cerah/berawan yang sering menandai weather_code=51 dengan 0.03 mm
+        String json = "{\"current\":{\"temperature_2m\":31.4,\"relative_humidity_2m\":68,"
+                + "\"precipitation\":0.03,\"rain\":0.00,\"showers\":0.03,\"cloud_cover\":100,"
+                + "\"weather_code\":51,\"is_day\":1}}";
+
+        WeatherApiService.WeatherSnapshot snapshot = WeatherApiService.parseWeatherJson(json);
+
+        assertFalse(snapshot.isRaining);
+        assertEquals(3, snapshot.weatherCode);
+        assertEquals("Berawan", snapshot.conditionLabel);
+        assertEquals("31°C • Berawan", snapshot.getSummaryText());
+    }
+
+    @Test
+    public void parseWeatherJson_preservesGenuineDrizzleWhenMeasuredRainExists() throws IOException {
+        String json = "{\"current\":{\"temperature_2m\":25.0,\"relative_humidity_2m\":88,"
+                + "\"precipitation\":0.45,\"rain\":0.35,\"showers\":0.10,\"cloud_cover\":95,"
+                + "\"weather_code\":53,\"is_day\":1}}";
+
+        WeatherApiService.WeatherSnapshot snapshot = WeatherApiService.parseWeatherJson(json);
+
+        assertTrue(snapshot.isRaining);
+        assertEquals(53, snapshot.weatherCode);
+        assertEquals("Gerimis", snapshot.conditionLabel);
+    }
 }

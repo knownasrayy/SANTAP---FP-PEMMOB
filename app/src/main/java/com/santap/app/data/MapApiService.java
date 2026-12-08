@@ -1,6 +1,7 @@
 package com.santap.app.data;
 
 import com.santap.app.data.model.Place;
+import com.santap.app.data.remote.WeatherApiService;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -50,49 +51,23 @@ public class MapApiService {
     }
 
     /**
-     * Memuat cuaca real-time gratis tanpa API key dari Open-Meteo API (BUG-SANTAP-003).
+     * Memuat cuaca real-time gratis tanpa API key dari Open-Meteo API melalui WeatherApiService.
      * Mengembalikan null jika offline/timeout agar aplikasi otomatis mempertahankan cache/fallback.
      */
     public static WeatherResult fetchOpenMeteoWeather(double lat, double lon) {
         try {
-            String urlStr = String.format(Locale.US,
-                    "https://api.open-meteo.com/v1/forecast?latitude=%.5f&longitude=%.5f"
-                            + "&current=temperature_2m,relative_humidity_2m,weather_code,is_day&timezone=auto",
-                    lat, lon);
-            String body = httpGet(urlStr, 4000);
-            if (body == null) return null;
-
-            JSONObject root = new JSONObject(body);
-            JSONObject current = root.optJSONObject("current");
-            if (current == null) return null;
-
-            float tempC = (float) current.optDouble("temperature_2m", 28.0);
-            int humidity = current.optInt("relative_humidity_2m", 75);
-            int code = current.optInt("weather_code", 0);
-            boolean isDay = current.optInt("is_day", 1) == 1;
-            boolean isRaining = isRainWmoCode(code);
-            String condition = describeWmoCode(code);
-            String summary = String.format(Locale.ROOT, "%.0f°C • %s", tempC, condition);
-            return new WeatherResult(tempC, humidity, code, isDay, isRaining, summary);
+            WeatherApiService.WeatherSnapshot snapshot = new WeatherApiService().fetchCurrentWeather(lat, lon);
+            return new WeatherResult(
+                    snapshot.tempC,
+                    snapshot.humidityPercent,
+                    snapshot.weatherCode,
+                    snapshot.isDay,
+                    snapshot.isRaining,
+                    snapshot.getSummaryText()
+            );
         } catch (Exception ignored) {
             return null;
         }
-    }
-
-    private static boolean isRainWmoCode(int code) {
-        return (code >= 51 && code <= 67) || (code >= 80 && code <= 99);
-    }
-
-    private static String describeWmoCode(int code) {
-        if (code == 0) return "Cerah";
-        if (code >= 1 && code <= 3) return "Cerah Berawan";
-        if (code == 45 || code == 48) return "Berkabut";
-        if (code >= 51 && code <= 57) return "Gerimis";
-        if (code >= 61 && code <= 65) return "Hujan Ringan";
-        if (code >= 66 && code <= 67) return "Hujan Dingin";
-        if (code >= 80 && code <= 82) return "Hujan Lebat";
-        if (code >= 95 && code <= 99) return "Hujan Petir";
-        return "Berawan";
     }
 
     public static class SearchResult {

@@ -24,7 +24,7 @@ public class WeatherApiService {
 
     private static final String OPEN_METEO_ENDPOINT =
             "https://api.open-meteo.com/v1/forecast?latitude=%.5f&longitude=%.5f"
-                    + "&current=temperature_2m,relative_humidity_2m,rain,weather_code,is_day"
+                    + "&current=temperature_2m,relative_humidity_2m,rain,weather_code,is_day,precipitation,showers,cloud_cover"
                     + "&timezone=auto";
 
     /**
@@ -131,24 +131,37 @@ public class WeatherApiService {
 
         Float humidityVal = extractNumber(currentBlock, "relative_humidity_2m");
         Float rainVal = extractNumber(currentBlock, "rain");
+        Float precipVal = extractNumber(currentBlock, "precipitation");
+        Float showersVal = extractNumber(currentBlock, "showers");
+        Float cloudCoverVal = extractNumber(currentBlock, "cloud_cover");
         Float codeVal = extractNumber(currentBlock, "weather_code");
         Float isDayVal = extractNumber(currentBlock, "is_day");
 
         int humidityPercent = humidityVal != null
                 ? Math.max(0, Math.min(100, Math.round(humidityVal)))
-                : 75;
+                : 70;
         float rainMm = rainVal != null ? Math.max(0f, rainVal) : 0f;
-        int weatherCode = codeVal != null ? Math.round(codeVal) : 0;
+        float precipMm = precipVal != null ? Math.max(0f, precipVal) : rainMm;
+        float showersMm = showersVal != null ? Math.max(0f, showersVal) : 0f;
+        float cloudCoverPercent = cloudCoverVal != null ? Math.max(0f, Math.min(100f, cloudCoverVal)) : -1f;
+        boolean hasPrecipTelemetry = (rainVal != null || precipVal != null || showersVal != null);
+
+        int rawWeatherCode = codeVal != null ? Math.round(codeVal) : 0;
         boolean isDay = isDayVal == null || Math.round(isDayVal) == 1;
 
-        boolean isRaining = rainMm > 0.05f || isRainWeatherCode(weatherCode);
-        String conditionLabel = mapWmoCodeToIndonesian(weatherCode, rainMm);
+        float measuredWaterMm = Math.max(rainMm, Math.max(precipMm, showersMm));
+        int effectiveCode = resolveEffectiveWeatherCode(
+                tempC, humidityPercent, rainMm, precipMm, showersMm, cloudCoverPercent,
+                rawWeatherCode, hasPrecipTelemetry);
+        boolean isRaining = isRainWeatherCode(effectiveCode)
+                || (measuredWaterMm >= 0.25f && effectiveCode != 0 && effectiveCode != 1 && effectiveCode != 2 && effectiveCode != 3);
+        String conditionLabel = mapWmoCodeToIndonesian(effectiveCode, measuredWaterMm);
 
         return new WeatherSnapshot(
                 tempC,
                 humidityPercent,
-                rainMm,
-                weatherCode,
+                measuredWaterMm,
+                effectiveCode,
                 isRaining,
                 isDay,
                 conditionLabel,
@@ -193,6 +206,48 @@ public class WeatherApiService {
             return "Badai Petir";
         }
         return rainMm > 0.05f ? "Hujan Ringan" : "Berawan";
+    }
+
+    /**
+     * Menyelaraskan kode WMO Open-Meteo agar noise model gerimis ringan (mis. weather_code=51
+     * dengan rain=0.00 mm / precipitation=0.03 mm saat siang 31°C) tidak salah terbaca sebagai hujan.
+     */
+    public static int resolveEffectiveWeatherCode(
+            float tempC,
+            int humidityPercent,
+            float rainMm,
+            float precipMm,
+            float showersMm,
+            float cloudCoverPercent,
+            int rawWeatherCode,
+            boolean hasPrecipTelemetry
+    ) {
+        if (!hasPrecipTelemetry) {
+            return rawWeatherCode;
+        }
+        float measuredWaterMm = Math.max(rainMm, Math.max(precipMm, showersMm));
+        boolean isMildDrizzleOrShower = rawWeatherCode == 51 || rawWeatherCode == 53 || rawWeatherCode == 80;
+        if (!isMildDrizzleOrShower) {
+            return rawWeatherCode;
+        }
+
+        boolean isDryOrTraceOnly = (rainMm <= 0.05f && measuredWaterMm < 0.20f)
+                || (rawWeatherCode == 51 && rainMm <= 0.05f && measuredWaterMm < 0.30f)
+                || (tempC >= 30.0f && humidityPercent < 72 && rainMm <= 0.05f && measuredWaterMm < 0.40f);
+        if (!isDryOrTraceOnly) {
+            return rawWeatherCode;
+        }
+
+        if (cloudCoverPercent >= 70f) {
+            return 3; // Berawan
+        }
+        if (cloudCoverPercent >= 25f) {
+            return 2; // Cerah Berawan
+        }
+        if (cloudCoverPercent >= 0f) {
+            return 0; // Cerah
+        }
+        return (tempC >= 29.0f && humidityPercent < 75) ? 2 : 3;
     }
 
     public static boolean isRainWeatherCode(int weatherCode) {

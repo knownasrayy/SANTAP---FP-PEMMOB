@@ -123,8 +123,12 @@ public class SantapAiEngine {
      * Menerapkan debounce 1000 ms, melakukan Weighted Shuffle pada Top-6, dan mencatat log shake.
      */
     public void onShakeDetected(int userId, Callback callback) {
+        onShakeDetected(userId, false, callback);
+    }
+
+    public void onShakeDetected(int userId, boolean bypassDebounce, Callback callback) {
         long now = System.currentTimeMillis();
-        if (now - lastShakeTimeMs < SHAKE_DEBOUNCE_MS) {
+        if (!bypassDebounce && (now - lastShakeTimeMs < SHAKE_DEBOUNCE_MS)) {
             return;
         }
         lastShakeTimeMs = now;
