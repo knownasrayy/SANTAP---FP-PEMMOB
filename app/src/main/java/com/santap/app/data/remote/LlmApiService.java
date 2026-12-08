@@ -1,6 +1,8 @@
 package com.santap.app.data.remote;
 
 import com.santap.app.ai.model.MoodAnalysisInput;
+import com.santap.app.ai.model.ParsedMoodIntent;
+import com.santap.app.ai.model.ScoredPlace;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -10,9 +12,13 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -24,9 +30,12 @@ import java.util.regex.Pattern;
 public class LlmApiService {
 
     public static final int DEFAULT_TIMEOUT_MS = 2500;
+    public static final int INTERACTIVE_TIMEOUT_MS = 9500;
     public static final String DEFAULT_MODEL = "gemini-flash-lite-latest";
-    public static final String FALLBACK_MODEL = "gemini-2.0-flash-lite";
-    private static final int FALLBACK_TIMEOUT_MS = 1200;
+    public static final String FALLBACK_MODEL = "gemini-3.5-flash";
+    private static final String SECONDARY_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+    private static final int FALLBACK_TIMEOUT_MS = 1800;
+    private static final int INTERACTIVE_FALLBACK_TIMEOUT_MS = 8500;
 
     private static final String VERTEX_EXPRESS_BASE =
             "https://aiplatform.googleapis.com/v1/publishers/google/models/";
@@ -68,34 +77,127 @@ public class LlmApiService {
             throw new IOException("LLM API key belum dikonfigurasi");
         }
         String requestBody = LlmRequestResponse.buildGenerateContentJson(input);
-        String primaryEndpoint = buildEndpointUrl();
+        String rawResponse = executePostWithFallback(requestBody, timeoutMs, Math.min(timeoutMs, FALLBACK_TIMEOUT_MS));
+        return parseResponseJson(rawResponse);
+    }
 
-        try {
-            return executePost(primaryEndpoint, requestBody);
-        } catch (IOException primaryError) {
-            String msg = primaryError.getMessage();
-            if (msg != null && (msg.contains("HTTP 503") || msg.contains("HTTP 404") || msg.contains("HTTP 429"))
-                    && !FALLBACK_MODEL.equals(model)) {
-                String fallbackModelUrl = GEMINI_STUDIO_BASE + FALLBACK_MODEL + ":generateContent?key=" + apiKey;
-                return executePost(fallbackModelUrl, requestBody, Math.min(timeoutMs, FALLBACK_TIMEOUT_MS));
-            }
-            if (apiKey.startsWith("AQ.") && msg != null
-                    && (msg.contains("HTTP 401") || msg.contains("HTTP 403"))) {
-                String secondaryEndpoint = VERTEX_EXPRESS_BASE + model + ":generateContent?key=" + apiKey;
-                return executePost(secondaryEndpoint, requestBody, timeoutMs);
-            }
-            throw primaryError;
+    /**
+     * Memanggil Gemini API untuk menghasilkan balasan obrolan interaktif, alasan unik per tempat
+     * makan (anti-template), dan 3 opsi lanjutan obrolan secara real-time.
+     */
+    public LlmRequestResponse.InteractiveAiResponse generateInteractiveRecommendation(
+            MoodAnalysisInput input,
+            ParsedMoodIntent intent,
+            List<ScoredPlace> topPlaces,
+            List<String> conversationHistory
+    ) throws IOException {
+        return generateInteractiveRecommendation(input, intent, topPlaces, conversationHistory, "");
+    }
+
+    /**
+     * Memanggil Gemini API dengan opsi profil selera pengguna untuk personalisasi alasan & balasan.
+     */
+    public LlmRequestResponse.InteractiveAiResponse generateInteractiveRecommendation(
+            MoodAnalysisInput input,
+            ParsedMoodIntent intent,
+            List<ScoredPlace> topPlaces,
+            List<String> conversationHistory,
+            String personalTasteSummary
+    ) throws IOException {
+        if (!isConfigured()) {
+            throw new IOException("LLM API key belum dikonfigurasi");
         }
+        String bodyWithMinimalThinking = LlmRequestResponse.buildInteractiveGenerateJson(
+                input, intent, topPlaces, conversationHistory, true, personalTasteSummary);
+        String bodyStandard = LlmRequestResponse.buildInteractiveGenerateJson(
+                input, intent, topPlaces, conversationHistory, false, personalTasteSummary);
+        // Utamakan gemini-3.5-flash (paling cepat ~2.4s & stabil untuk JSON interaktif),
+        // lalu fallback ke model config & flash-lite
+        String[] modelChain = DEFAULT_MODEL.equals(model)
+                ? new String[]{FALLBACK_MODEL, DEFAULT_MODEL, SECONDARY_FALLBACK_MODEL}
+                : new String[]{model, FALLBACK_MODEL, SECONDARY_FALLBACK_MODEL};
+        int primaryTimeout = Math.max(timeoutMs, INTERACTIVE_TIMEOUT_MS);
+        IOException lastError = null;
+        for (int i = 0; i < modelChain.length; i++) {
+            String candidateModel = modelChain[i];
+            if (candidateModel == null || candidateModel.trim().isEmpty()) continue;
+            boolean supportsThinkingLevel = candidateModel.contains("gemini-3");
+            String payload = supportsThinkingLevel ? bodyWithMinimalThinking : bodyStandard;
+            int currentTimeout = (i == 0) ? primaryTimeout : INTERACTIVE_FALLBACK_TIMEOUT_MS;
+            String endpoint = GEMINI_STUDIO_BASE + candidateModel + ":generateContent?key=" + apiKey;
+            try {
+                String rawResponse = executePostRaw(endpoint, payload, currentTimeout);
+                return parseInteractiveResponseJson(rawResponse);
+            } catch (IOException err) {
+                lastError = err;
+                String msg = err.getMessage();
+                if (supportsThinkingLevel && msg != null && msg.contains("HTTP 400")) {
+                    try {
+                        String rawRetry = executePostRaw(endpoint, bodyStandard, currentTimeout);
+                        return parseInteractiveResponseJson(rawRetry);
+                    } catch (IOException retryErr) {
+                        lastError = retryErr;
+                    }
+                }
+            }
+        }
+        throw lastError != null ? lastError : new IOException("Semua model Gemini gagal merespons");
     }
 
-    private LlmRequestResponse.MoodLlmResult executePost(String endpoint, String requestBody) throws IOException {
-        return executePost(endpoint, requestBody, timeoutMs);
+    private String executePostWithFallback(
+            String requestBody,
+            int primaryTimeoutMs,
+            int fallbackTimeoutMs
+    ) throws IOException {
+        String[] modelChain = FALLBACK_MODEL.equals(model)
+                ? new String[]{model, SECONDARY_FALLBACK_MODEL}
+                : new String[]{model, FALLBACK_MODEL};
+        return executePostModelChain(requestBody, modelChain, primaryTimeoutMs, fallbackTimeoutMs);
     }
 
-    private LlmRequestResponse.MoodLlmResult executePost(String endpoint, String requestBody, int requestTimeoutMs) throws IOException {
+    private String executePostModelChain(
+            String requestBody,
+            String[] modelChain,
+            int primaryTimeoutMs,
+            int fallbackTimeoutMs
+    ) throws IOException {
+        IOException lastError = null;
+        for (int i = 0; i < modelChain.length; i++) {
+            String candidateModel = modelChain[i];
+            if (candidateModel == null || candidateModel.trim().isEmpty()) {
+                continue;
+            }
+            int currentTimeout = (i == 0) ? primaryTimeoutMs : fallbackTimeoutMs;
+            String endpoint = GEMINI_STUDIO_BASE + candidateModel + ":generateContent?key=" + apiKey;
+            try {
+                return executePostRaw(endpoint, requestBody, currentTimeout);
+            } catch (IOException err) {
+                lastError = err;
+                String msg = err.getMessage();
+                if (apiKey.startsWith("AQ.") && msg != null
+                        && (msg.contains("HTTP 401") || msg.contains("HTTP 403"))) {
+                    String secondaryEndpoint = VERTEX_EXPRESS_BASE + candidateModel + ":generateContent?key=" + apiKey;
+                    return executePostRaw(secondaryEndpoint, requestBody, currentTimeout);
+                }
+                boolean retryable = msg == null
+                        || msg.contains("HTTP 503")
+                        || msg.contains("HTTP 404")
+                        || msg.contains("HTTP 429")
+                        || msg.contains("HTTP 500")
+                        || msg.toLowerCase(Locale.ROOT).contains("timed out")
+                        || msg.toLowerCase(Locale.ROOT).contains("timeout");
+                if (!retryable) {
+                    throw err;
+                }
+            }
+        }
+        throw lastError != null ? lastError : new IOException("Semua model Gemini gagal merespons");
+    }
+
+    private String executePostRaw(String endpoint, String requestBody, int requestTimeoutMs) throws IOException {
         HttpURLConnection conn = (HttpURLConnection) new URL(endpoint).openConnection();
         try {
-            int connectTimeoutMs = Math.min(900, Math.max(400, requestTimeoutMs / 3));
+            int connectTimeoutMs = Math.min(2000, Math.max(400, requestTimeoutMs / 3));
             int readTimeoutMs = Math.max(600, requestTimeoutMs - connectTimeoutMs);
             conn.setRequestMethod("POST");
             conn.setConnectTimeout(connectTimeoutMs);
@@ -118,7 +220,7 @@ public class LlmApiService {
                 throw new IOException("LLM HTTP " + status + ": " + truncate(responseBody, 350));
             }
 
-            return parseResponseJson(responseBody);
+            return responseBody;
         } finally {
             conn.disconnect();
         }
@@ -159,6 +261,132 @@ public class LlmApiService {
         );
     }
 
+    /**
+     * Mengekstrak balasan percakapan, alasan unik per tempat, dan opsi follow-up dari JSON Gemini.
+     */
+    public static LlmRequestResponse.InteractiveAiResponse parseInteractiveResponseJson(String rawResponse)
+            throws IOException {
+        if (rawResponse == null || rawResponse.trim().isEmpty()) {
+            throw new IOException("Response interaktif LLM kosong");
+        }
+
+        String targetJson = extractBestInteractivePayload(rawResponse);
+        targetJson = stripMarkdownCodeFence(targetJson);
+
+        String assistantReply = extractJsonStringValue(targetJson, "assistant_reply");
+        if (assistantReply != null) {
+            assistantReply = sanitizeDisplayText(unescapeJson(assistantReply));
+        }
+
+        Map<Integer, String> placeReasons = new LinkedHashMap<>();
+        String placeArrayBody = extractJsonArrayBody(targetJson, "place_reasons");
+        if (placeArrayBody != null && !placeArrayBody.isEmpty()) {
+            Pattern objPattern = Pattern.compile("\\{[^{}]*\\}");
+            Matcher objMatcher = objPattern.matcher(placeArrayBody);
+            while (objMatcher.find()) {
+                String obj = objMatcher.group();
+                int id = extractJsonIntValue(obj, "id", -1);
+                String reason = extractJsonStringValue(obj, "reason");
+                if (id > 0 && reason != null && !reason.trim().isEmpty()) {
+                    placeReasons.put(id, sanitizeDisplayText(unescapeJson(reason)));
+                }
+            }
+        }
+
+        List<String> followUps = new ArrayList<>();
+        String followUpsBody = extractJsonArrayBody(targetJson, "follow_ups");
+        if (followUpsBody != null && !followUpsBody.isEmpty()) {
+            Pattern strPattern = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"");
+            Matcher strMatcher = strPattern.matcher(followUpsBody);
+            while (strMatcher.find() && followUps.size() < 4) {
+                String item = sanitizeDisplayText(unescapeJson(strMatcher.group(1)));
+                if (!item.isEmpty()) {
+                    followUps.add(item);
+                }
+            }
+        }
+
+        if ((assistantReply == null || assistantReply.isEmpty()) && placeReasons.isEmpty()) {
+            throw new IOException("JSON interaktif LLM tidak memuat assistant_reply maupun place_reasons");
+        }
+
+        return new LlmRequestResponse.InteractiveAiResponse(
+                assistantReply != null ? assistantReply : "",
+                placeReasons,
+                followUps,
+                true
+        );
+    }
+
+    private static String extractBestInteractivePayload(String rawResponse) {
+        Pattern p = Pattern.compile("\"text\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+        Matcher m = p.matcher(rawResponse);
+        String lastCandidate = null;
+        while (m.find()) {
+            String decoded = unescapeJson(m.group(1));
+            lastCandidate = decoded;
+            if (decoded.contains("\"assistant_reply\"") || decoded.contains("\"place_reasons\"")) {
+                return decoded;
+            }
+        }
+        return lastCandidate != null ? lastCandidate : rawResponse;
+    }
+
+    private static String stripMarkdownCodeFence(String text) {
+        if (text == null) return "";
+        String trimmed = text.trim();
+        if (trimmed.startsWith("```")) {
+            int firstNewline = trimmed.indexOf('\n');
+            if (firstNewline > 0) {
+                trimmed = trimmed.substring(firstNewline + 1);
+            }
+            if (trimmed.endsWith("```")) {
+                trimmed = trimmed.substring(0, trimmed.length() - 3);
+            }
+        }
+        return trimmed.trim();
+    }
+
+    private static String extractJsonArrayBody(String json, String key) {
+        if (json == null || key == null) return null;
+        Pattern keyPat = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*\\[");
+        Matcher m = keyPat.matcher(json);
+        if (!m.find()) return null;
+        int start = m.end();
+        int depth = 1;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = start; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (inString) {
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    inString = false;
+                }
+            } else {
+                if (c == '"') {
+                    inString = true;
+                } else if (c == '[') {
+                    depth++;
+                } else if (c == ']') {
+                    depth--;
+                    if (depth == 0) {
+                        return json.substring(start, i);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String sanitizeDisplayText(String text) {
+        if (text == null) return "";
+        return text.replace("\u2014", ", ").replace("\u2013", "-").trim();
+    }
+
     private static String normalizeChoice(String value, Set<String> allowed, String defaultValue) {
         if (value == null) {
             return defaultValue;
@@ -187,12 +415,46 @@ public class LlmApiService {
     }
 
     private static String unescapeJson(String escaped) {
-        return escaped
-                .replace("\\\"", "\"")
-                .replace("\\n", "\n")
-                .replace("\\r", "\r")
-                .replace("\\t", "\t")
-                .replace("\\\\", "\\");
+        if (escaped == null || escaped.indexOf('\\') < 0) {
+            return escaped != null ? escaped : "";
+        }
+        StringBuilder sb = new StringBuilder(escaped.length());
+        int len = escaped.length();
+        for (int i = 0; i < len; i++) {
+            char c = escaped.charAt(i);
+            if (c == '\\' && i + 1 < len) {
+                char next = escaped.charAt(++i);
+                switch (next) {
+                    case '"': sb.append('"'); break;
+                    case '\\': sb.append('\\'); break;
+                    case '/': sb.append('/'); break;
+                    case 'n': sb.append('\n'); break;
+                    case 'r': sb.append('\r'); break;
+                    case 't': sb.append('\t'); break;
+                    case 'b': sb.append('\b'); break;
+                    case 'f': sb.append('\f'); break;
+                    case 'u':
+                        if (i + 4 < len) {
+                            String hex = escaped.substring(i + 1, i + 5);
+                            try {
+                                sb.append((char) Integer.parseInt(hex, 16));
+                                i += 4;
+                            } catch (NumberFormatException ignored) {
+                                sb.append("\\u");
+                            }
+                        } else {
+                            sb.append("\\u");
+                        }
+                        break;
+                    default:
+                        sb.append(next);
+                        break;
+                }
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     private static String readStream(InputStream is) throws IOException {

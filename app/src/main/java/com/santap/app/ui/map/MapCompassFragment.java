@@ -63,8 +63,10 @@ import com.santap.app.data.SantapRepository;
 import com.santap.app.data.model.Place;
 import com.santap.app.ui.common.AiInteractiveFeedback;
 import com.santap.app.ui.common.MoodVisualPalette;
+import com.santap.app.ui.common.PlaceMenuAdvisor;
 import com.santap.app.ui.common.PlacePhotoResolver;
 import com.santap.app.ui.common.SantapMotion;
+import com.santap.app.ui.common.SharePlaceHelper;
 import com.santap.app.ui.detail.PlaceDetailActivity;
 
 import org.json.JSONObject;
@@ -136,9 +138,15 @@ public class MapCompassFragment extends Fragment
     private TextView tvPeekMetric;
     private TextView tvPeekPlaceName;
     private TextView tvPeekPlaceMeta;
+    private TextView tvPeekWalkEta;
+    private TextView tvPeekMotorEta;
+    private TextView tvPeekWeatherTip;
     private MaterialButton btnPeekRoute;
+    private MaterialButton btnPeekShare;
     private MaterialButton btnPeekDetail;
     private Place selectedPeekPlace;
+    private double activeRouteDistanceMeters = -1d;
+    private double activeRouteDurationSec = -1d;
     private MoodVisualPalette.ThemeMode activeMapMood = MoodVisualPalette.ThemeMode.WARM;
     private boolean isSyncingMoodChips = false;
 
@@ -227,7 +235,11 @@ public class MapCompassFragment extends Fragment
         tvPeekMetric = view.findViewById(R.id.tvPeekMetric);
         tvPeekPlaceName = view.findViewById(R.id.tvPeekPlaceName);
         tvPeekPlaceMeta = view.findViewById(R.id.tvPeekPlaceMeta);
+        tvPeekWalkEta = view.findViewById(R.id.tvPeekWalkEta);
+        tvPeekMotorEta = view.findViewById(R.id.tvPeekMotorEta);
+        tvPeekWeatherTip = view.findViewById(R.id.tvPeekWeatherTip);
         btnPeekRoute = view.findViewById(R.id.btnPeekRoute);
+        btnPeekShare = view.findViewById(R.id.btnPeekShare);
         btnPeekDetail = view.findViewById(R.id.btnPeekDetail);
         ImageButton btnClosePeek = view.findViewById(R.id.btnClosePeek);
 
@@ -251,6 +263,15 @@ public class MapCompassFragment extends Fragment
                 } else {
                     drawOsrmRouteTo(selectedPeekPlace);
                 }
+            });
+        }
+        if (btnPeekShare != null) {
+            btnPeekShare.setOnClickListener(v -> {
+                if (selectedPeekPlace == null || !isAdded()) return;
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                SantapMotion.animateSelectionPop(btnPeekShare);
+                SharePlaceHelper.sharePlace(requireContext(), selectedPeekPlace,
+                        repository.getActiveMood(), repository.isCurrentRaining());
             });
         }
         if (btnPeekDetail != null) {
@@ -700,6 +721,27 @@ public class MapCompassFragment extends Fragment
             btnPeekRoute.setBackgroundTintList(ColorStateList.valueOf(MoodVisualPalette.resolveMapRouteBadgeBg(spec)));
             btnPeekRoute.setTextColor(spec.isDarkMapChrome ? spec.routeLineColor : spec.accentColor);
         }
+        if (tvPeekWalkEta != null) {
+            tvPeekWalkEta.setBackgroundTintList(ColorStateList.valueOf(
+                    spec.isDarkMapChrome ? 0xFF1E293B : ContextCompat.getColor(requireContext(), R.color.santap_surface_variant)));
+            tvPeekWalkEta.setTextColor(spec.mapChromeTextPrimary);
+        }
+        if (tvPeekMotorEta != null) {
+            tvPeekMotorEta.setBackgroundTintList(ColorStateList.valueOf(MoodVisualPalette.resolveMapRouteBadgeBg(spec)));
+            tvPeekMotorEta.setTextColor(spec.isDarkMapChrome ? spec.routeLineColor
+                    : ContextCompat.getColor(requireContext(), R.color.score_high));
+        }
+        if (tvPeekWeatherTip != null) {
+            tvPeekWeatherTip.setTextColor(spec.isDarkMapChrome ? 0xFFFDBA74
+                    : ContextCompat.getColor(requireContext(), R.color.santap_primary));
+        }
+        if (btnPeekShare != null) {
+            int shareAccent = spec.isDarkMapChrome ? spec.routeLineColor
+                    : ContextCompat.getColor(requireContext(), R.color.score_high);
+            btnPeekShare.setBackgroundTintList(ColorStateList.valueOf(MoodVisualPalette.resolveMapRouteBadgeBg(spec)));
+            btnPeekShare.setIconTint(ColorStateList.valueOf(shareAccent));
+            btnPeekShare.setStrokeColor(ColorStateList.valueOf(shareAccent));
+        }
         if (btnPeekDetail != null) {
             btnPeekDetail.setBackgroundTintList(ColorStateList.valueOf(spec.routeLineColor));
             btnPeekDetail.setTextColor(spec.isDarkMapChrome ? 0xFF0C1E21 : Color.WHITE);
@@ -946,6 +988,8 @@ public class MapCompassFragment extends Fragment
                         ? Math.round(route.distanceMeters) + " m"
                         : String.format(Locale.getDefault(), "%.1f km", route.distanceMeters / 1000.0);
                 int mins = Math.max(1, (int) Math.round(route.durationSeconds / 60.0));
+                activeRouteDistanceMeters = route.distanceMeters;
+                activeRouteDurationSec = route.durationSeconds;
 
                 if (cardRouteInfo != null) {
                     cardRouteInfo.setVisibility(View.GONE);
@@ -1007,6 +1051,7 @@ public class MapCompassFragment extends Fragment
         if (btnPeekRoute != null) {
             btnPeekRoute.setText(isRouteActive ? "Hapus Rute" : "Rute");
         }
+        updatePeekDualEtaAndWeather(place, isRouteActive);
         applyPeekCardMoodChrome(spec);
         if (cardMapLegend != null) {
             cardMapLegend.setVisibility(View.GONE);
@@ -1018,8 +1063,34 @@ public class MapCompassFragment extends Fragment
         }
     }
 
+    private void updatePeekDualEtaAndWeather(Place place, boolean isRouteActive) {
+        double distMeters = (isRouteActive && activeRouteDistanceMeters > 0d)
+                ? activeRouteDistanceMeters
+                : place.getDistanceMeters();
+        double motorSec = (isRouteActive && activeRouteDurationSec > 0d)
+                ? activeRouteDurationSec
+                : -1d;
+        int walkMins = PlaceMenuAdvisor.estimateWalkMinutes(distMeters);
+        int motorMins = PlaceMenuAdvisor.estimateMotorMinutes(distMeters, motorSec);
+        if (tvPeekWalkEta != null) {
+            tvPeekWalkEta.setText(String.format(Locale.getDefault(), "🚶 %d mnt jalan", walkMins));
+        }
+        if (tvPeekMotorEta != null) {
+            tvPeekMotorEta.setText(String.format(Locale.getDefault(), "🏍️ %d mnt motor", motorMins));
+        }
+        if (tvPeekWeatherTip != null && repository != null) {
+            String tip = PlaceMenuAdvisor.buildWeatherTravelTip(
+                    repository.isCurrentRaining(), repository.getCurrentTempC());
+            String prefix = repository.isCurrentRaining() ? "🌧️ "
+                    : (repository.getCurrentTempC() >= 32f ? "☀️ " : "🌤️ ");
+            tvPeekWeatherTip.setText(prefix + tip);
+        }
+    }
+
     private void hidePlacePeekCard() {
         selectedPeekPlace = null;
+        activeRouteDistanceMeters = -1d;
+        activeRouteDurationSec = -1d;
         if (cardMapPeek != null) {
             cardMapPeek.setVisibility(View.GONE);
         }
@@ -1031,6 +1102,8 @@ public class MapCompassFragment extends Fragment
     private void clearActiveRoute() {
         activeRouteLine = null;
         activeRouteTarget = null;
+        activeRouteDistanceMeters = -1d;
+        activeRouteDurationSec = -1d;
         if (cardRouteInfo != null) {
             cardRouteInfo.setVisibility(View.GONE);
         }

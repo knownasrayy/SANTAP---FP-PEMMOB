@@ -27,6 +27,14 @@
                 android:src="@drawable/ic_arrow_back"
                 app:tint="@color/santap_text_primary" />
 
+            <ImageView
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/app_name"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_santap_logo" />
+
             <TextView
                 style="@style/TextAppearance.SANTAP.PageTitle"
                 android:layout_width="wrap_content"

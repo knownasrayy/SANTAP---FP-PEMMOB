@@ -179,6 +179,24 @@
             app:strokeWidth="1.5dp" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShakeShare"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="48dp"
+            android:layout_height="@dimen/button_height"
+            android:contentDescription="Ajak teman makan"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            app:backgroundTint="@color/score_high_soft"
+            app:cornerRadius="@dimen/radius_sm"
+            app:icon="@drawable/ic_share"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="18dp"
+            app:iconTint="@color/score_high"
+            app:strokeColor="@color/score_high"
+            app:strokeWidth="1.2dp" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnShakeOpenDetail"
             android:layout_width="0dp"
             android:layout_height="@dimen/button_height"

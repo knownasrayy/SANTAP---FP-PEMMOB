@@ -83,6 +83,27 @@
                         android:layout_weight="1" />
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnShareTop"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="6dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="Ajak"
+                        android:textAllCaps="false"
+                        android:textColor="@color/santap_on_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="@color/santap_primary"
+                        app:cornerRadius="20dp"
+                        app:icon="@drawable/ic_share"
+                        app:iconPadding="5dp"
+                        app:iconSize="15dp"
+                        app:iconTint="@color/santap_on_primary" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnToggleFavorite"
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
@@ -270,6 +291,90 @@
                                 app:cornerRadius="@dimen/radius_sm"
                                 app:strokeColor="@color/santap_border"
                                 app:strokeWidth="1dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Kartu Saran Menu Spesifik "Pesan Apa di Sini?" -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMenuSuggestion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/santap_surface"
+                    app:cardCornerRadius="@dimen/radius_lg"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/santap_primary"
+                    app:strokeWidth="1.2dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvMenuSuggestionTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.05"
+                            android:text="🍽️ PESAN APA DI SINI?"
+                            android:textColor="@color/santap_primary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvMenuSignatureDish"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Rawon Empal + Telur Asin (~Rp34k)"
+                            android:textColor="@color/santap_text_primary"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvMenuOrderingTip"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:lineSpacingMultiplier="1.35"
+                            android:text="Minta kuah ekstra panas agar tetap nikmat saat hujan."
+                            android:textColor="@color/santap_text_muted"
+                            android:textSize="12.5sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvMenuAddon1"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="8dp"
+                                android:background="@drawable/bg_pill_badge"
+                                android:backgroundTint="@color/santap_primary_soft"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="4dp"
+                                android:text="+ Es Teh Manis (~Rp6k)"
+                                android:textColor="@color/santap_primary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvMenuAddon2"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_pill_badge"
+                                android:backgroundTint="@color/santap_primary_soft"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="4dp"
+                                android:text="+ Kerupuk Udang"
+                                android:textColor="@color/santap_primary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -585,22 +690,51 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRouteInMap"
-            style="@style/Widget.Material3.Button.TonalButton"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="Lihat Rute di Peta →"
-            android:textAllCaps="false"
-            android:textColor="@color/santap_primary"
-            android:textSize="13.5sp"
-            android:textStyle="bold"
-            app:backgroundTint="@color/santap_primary_soft"
-            app:cornerRadius="@dimen/radius_sm"
-            app:icon="@drawable/ic_map"
-            app:iconTint="@color/santap_primary"
-            app:strokeColor="@color/santap_primary"
-            app:strokeWidth="1dp" />
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRouteInMap"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="Lihat Rute di Peta →"
+                android:textAllCaps="false"
+                android:textColor="@color/santap_primary"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/santap_primary_soft"
+                app:cornerRadius="@dimen/radius_sm"
+                app:icon="@drawable/ic_map"
+                app:iconTint="@color/santap_primary"
+                app:strokeColor="@color/santap_primary"
+                app:strokeWidth="1dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnShareBottom"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:text="Bagikan"
+                android:textAllCaps="false"
+                android:textColor="@color/score_high"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/score_high_soft"
+                app:cornerRadius="@dimen/radius_sm"
+                app:icon="@drawable/ic_share"
+                app:iconPadding="6dp"
+                app:iconSize="16dp"
+                app:iconTint="@color/score_high"
+                app:strokeColor="@color/score_high"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnNavigate"

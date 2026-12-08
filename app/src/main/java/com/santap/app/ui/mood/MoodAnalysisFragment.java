@@ -1,6 +1,7 @@
 package com.santap.app.ui.mood;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -13,6 +14,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
 import android.text.TextUtils;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
@@ -20,9 +22,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -34,21 +39,24 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.textfield.TextInputEditText;
 import com.santap.app.R;
-import com.santap.app.ai.model.ScoredPlace;
 import com.santap.app.data.SantapRepository;
 import com.santap.app.data.SessionManager;
 import com.santap.app.data.model.Place;
+import com.santap.app.data.remote.LlmRequestResponse;
 import com.santap.app.ui.common.AiInteractiveFeedback;
 import com.santap.app.ui.common.AtmosphericShaderView;
 import com.santap.app.ui.common.MoodVisualPalette;
 import com.santap.app.ui.common.PlacePhotoResolver;
 import com.santap.app.ui.common.SantapMotion;
+import com.santap.app.ui.common.SharePlaceHelper;
 import com.santap.app.ui.detail.PlaceDetailActivity;
 import com.santap.app.ui.main.MainActivity;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -68,6 +76,7 @@ public class MoodAnalysisFragment extends Fragment
     private SessionManager sessionManager;
     private PlaceRecommendationAdapter adapter;
     private TextInputEditText etAiPrompt;
+    private MaterialButton btnVoicePrompt;
     private MaterialButton btnSendPrompt;
     private TextView tvCity;
     private TextView tvWeatherSummary;
@@ -75,6 +84,35 @@ public class MoodAnalysisFragment extends Fragment
     private TextView tvPoiCount;
     private TextView tvMoodSectionHint;
     private AtmosphericShaderView shaderHeaderMood;
+    private MaterialCardView cardAiAssistantReply;
+    private ImageView ivAiReplySparkle;
+    private TextView tvAiReplyBadge;
+    private TextView tvAiConnectionStatus;
+    private TextView tvPersonalTasteBadge;
+    private ProgressBar pbAiThinking;
+    private TextView btnResetAiChat;
+    private TextView tvAiAssistantReply;
+    private View hsvAiFollowUps;
+    private ChipGroup cgAiFollowUps;
+
+    private final ActivityResultLauncher<Intent> voiceInputLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                    ArrayList<String> spoken = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                    if (spoken != null && !spoken.isEmpty() && spoken.get(0) != null) {
+                        String voiceText = spoken.get(0).trim();
+                        if (!voiceText.isEmpty()) {
+                            if (etAiPrompt != null) {
+                                etAiPrompt.setText(voiceText);
+                                etAiPrompt.setSelection(voiceText.length());
+                            }
+                            runPromptMoodAnalysis();
+                        }
+                    }
+                }
+            }
+    );
 
     private MaterialCardView[] moodCards;
     private String[] moodLabels;
@@ -106,7 +144,18 @@ public class MoodAnalysisFragment extends Fragment
         tvPoiCount = view.findViewById(R.id.tvPoiCount);
         tvMoodSectionHint = view.findViewById(R.id.tvMoodSectionHint);
         shaderHeaderMood = view.findViewById(R.id.shaderHeaderMood);
+        cardAiAssistantReply = view.findViewById(R.id.cardAiAssistantReply);
+        ivAiReplySparkle = view.findViewById(R.id.ivAiReplySparkle);
+        tvAiReplyBadge = view.findViewById(R.id.tvAiReplyBadge);
+        tvAiConnectionStatus = view.findViewById(R.id.tvAiConnectionStatus);
+        tvPersonalTasteBadge = view.findViewById(R.id.tvPersonalTasteBadge);
+        pbAiThinking = view.findViewById(R.id.pbAiThinking);
+        btnResetAiChat = view.findViewById(R.id.btnResetAiChat);
+        tvAiAssistantReply = view.findViewById(R.id.tvAiAssistantReply);
+        hsvAiFollowUps = view.findViewById(R.id.hsvAiFollowUps);
+        cgAiFollowUps = view.findViewById(R.id.cgAiFollowUps);
         etAiPrompt = view.findViewById(R.id.etAiPrompt);
+        btnVoicePrompt = view.findViewById(R.id.btnVoicePrompt);
         btnSendPrompt = view.findViewById(R.id.btnSendPrompt);
         View bannerShake = view.findViewById(R.id.bannerShake);
         View btnHeroRefreshWeather = view.findViewById(R.id.btnHeroRefreshWeather);
@@ -172,6 +221,13 @@ public class MoodAnalysisFragment extends Fragment
         rvRecommendations.setAdapter(adapter);
         adapter.setActiveMood(selectedMood);
 
+        if (btnVoicePrompt != null) {
+            btnVoicePrompt.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                SantapMotion.animateSelectionPop(btnVoicePrompt);
+                launchVoiceMoodInput();
+            });
+        }
         btnSendPrompt.setOnClickListener(v -> {
             SantapMotion.animateSelectionPop(btnSendPrompt);
             runPromptMoodAnalysis();
@@ -187,6 +243,32 @@ public class MoodAnalysisFragment extends Fragment
             SantapMotion.animateSelectionPop(bannerShake);
             triggerShakeAction(14.2);
         });
+
+        if (btnResetAiChat != null) {
+            btnResetAiChat.setOnClickListener(v -> {
+                repository.resetAiConversationMemory();
+                if (etAiPrompt != null) {
+                    etAiPrompt.setText("");
+                }
+                btnResetAiChat.setVisibility(View.GONE);
+                if (hsvAiFollowUps != null) {
+                    hsvAiFollowUps.setVisibility(View.GONE);
+                }
+                if (tvAiAssistantReply != null) {
+                    tvAiAssistantReply.setText("Obrolan dimulai ulang! Pilih mood atau ceritakan lagi kamu lagi pengen makan apa hari ini.");
+                }
+            });
+        }
+
+        LlmRequestResponse.InteractiveAiResponse cachedReply = repository.getLatestInteractiveAiResponse();
+        updateAiStatusAndTasteBadges(cachedReply != null ? cachedReply.fromLiveGemini
+                : (isNetworkAvailable() && repository.isLiveGeminiConfigured()));
+        if (cachedReply != null && !cachedReply.assistantReply.isEmpty()) {
+            renderInteractiveAiReply(cachedReply);
+        } else if (isNetworkAvailable() && repository.isLiveGeminiConfigured()) {
+            // Langsung hidupkan balasan Gemini untuk mood & cuaca awal agar kartu pertama tidak terasa template
+            runHybridAnalysis(selectedMood, "", false);
+        }
 
         sensorManager = (SensorManager) requireContext().getSystemService(Context.SENSOR_SERVICE);
         if (sensorManager != null) {
@@ -253,6 +335,20 @@ public class MoodAnalysisFragment extends Fragment
         }
         if (tvPoiCount != null) {
             tvPoiCount.setTextColor(palette.accentColor);
+        }
+        if (cardAiAssistantReply != null) {
+            cardAiAssistantReply.setStrokeColor(palette.accentColor);
+        }
+        if (ivAiReplySparkle != null) {
+            ivAiReplySparkle.setImageTintList(ColorStateList.valueOf(palette.accentColor));
+        }
+        if (tvAiReplyBadge != null) {
+            tvAiReplyBadge.setTextColor(palette.accentColor);
+        }
+        if (btnVoicePrompt != null) {
+            btnVoicePrompt.setIconTint(ColorStateList.valueOf(palette.accentColor));
+            btnVoicePrompt.setStrokeColor(ColorStateList.valueOf(palette.accentColor));
+            btnVoicePrompt.setBackgroundTintList(ColorStateList.valueOf(palette.accentSoftColor));
         }
         if (adapter != null) {
             adapter.setActiveMood(selectedMood);
@@ -326,6 +422,9 @@ public class MoodAnalysisFragment extends Fragment
         }
 
         String initialPrefCsv = getInitialFoodPrefCsv();
+        boolean onlineNow = isNetworkAvailable();
+        showAiThinkingState(mood, prompt, onlineNow);
+
         repository.analyzeMoodAsync(mood, prompt, initialPrefCsv, allowOnlineLlm, result -> {
             Activity activity = getActivity();
             if (activity == null) {
@@ -349,19 +448,155 @@ public class MoodAnalysisFragment extends Fragment
                     adapter.submitPlaces(updated);
                 }
 
+                // Tahap 2 (Retrieval + Gemini Generation): minta Gemini merangkai balasan personal,
+                // alasan unik tiap rekomendasi, dan 3 chip lanjutan obrolan secara real-time!
                 if (result != null && result.scoredPlaces != null && !result.scoredPlaces.isEmpty()) {
-                    ScoredPlace top = result.scoredPlaces.get(0);
-                    String msg = String.format(
-                            Locale.ROOT,
-                            "✦ Pilihan terbaik untuk mood %s: %s (%d%% cocok)",
+                    repository.generateInteractiveAiReplyAsync(
                             selectedMood,
-                            top.place.getName(),
-                            Math.round(top.totalScore)
+                            prompt,
+                            initialPrefCsv,
+                            result,
+                            onlineNow,
+                            interactiveResponse -> {
+                                Activity host = getActivity();
+                                if (host == null) return;
+                                host.runOnUiThread(() -> {
+                                    if (!isAdded() || getContext() == null || getView() == null) {
+                                        return;
+                                    }
+                                    renderInteractiveAiReply(interactiveResponse);
+                                    if (adapter != null) {
+                                        adapter.submitPlaces(repository.getCulinaryPlacesSnapshot());
+                                    }
+                                });
+                            }
                     );
-                    showMoodSnackbar(msg);
+                } else {
+                    hideAiThinkingState();
                 }
             });
         });
+    }
+
+    private void launchVoiceMoodInput() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Ceritakan mood & selera makanmu...");
+        try {
+            voiceInputLauncher.launch(intent);
+        } catch (ActivityNotFoundException e) {
+            showMoodSnackbar("Input suara belum tersedia di perangkat ini, silakan ketik langsung ya.");
+        }
+    }
+
+    private void updateAiStatusAndTasteBadges(boolean isLiveAi) {
+        if (!isAdded() || getContext() == null) {
+            return;
+        }
+        if (tvAiConnectionStatus != null) {
+            boolean online = isNetworkAvailable();
+            boolean activeLive = online && isLiveAi && repository != null && repository.isLiveGeminiConfigured();
+            if (activeLive) {
+                tvAiConnectionStatus.setText("● AI Live");
+                tvAiConnectionStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.score_high));
+                tvAiConnectionStatus.setBackgroundTintList(
+                        ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.score_high_soft)));
+            } else {
+                tvAiConnectionStatus.setText("● Mode Offline");
+                tvAiConnectionStatus.setTextColor(ContextCompat.getColor(requireContext(), R.color.score_medium));
+                tvAiConnectionStatus.setBackgroundTintList(
+                        ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.score_medium_soft)));
+            }
+        }
+        if (tvPersonalTasteBadge != null && repository != null) {
+            String tasteSummary = repository.getPersonalTasteSummary();
+            if (tasteSummary != null && !tasteSummary.isEmpty()) {
+                tvPersonalTasteBadge.setText("✦ Disesuaikan seleramu: " + tasteSummary);
+                tvPersonalTasteBadge.setVisibility(View.VISIBLE);
+            } else {
+                tvPersonalTasteBadge.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private void showAiThinkingState(String mood, String prompt, boolean onlineNow) {
+        updateAiStatusAndTasteBadges(onlineNow);
+        if (pbAiThinking != null) {
+            pbAiThinking.setVisibility(View.VISIBLE);
+        }
+        if (tvAiReplyBadge != null) {
+            tvAiReplyBadge.setText("SANTAP AI • MENGETIK...");
+        }
+        if (tvAiAssistantReply != null) {
+            if (onlineNow && repository != null && repository.isLiveGeminiConfigured()) {
+                String topic = (prompt != null && !prompt.trim().isEmpty())
+                        ? "\"" + prompt.trim() + "\""
+                        : "mood " + (mood != null ? mood : selectedMood);
+                tvAiAssistantReply.setText("Lagi mikirin rekomendasi paling pas untuk " + topic + "...");
+            } else {
+                tvAiAssistantReply.setText("Menyesuaikan rekomendasi kuliner untukmu...");
+            }
+        }
+        if (hsvAiFollowUps != null) {
+            hsvAiFollowUps.setVisibility(View.GONE);
+        }
+    }
+
+    private void hideAiThinkingState() {
+        if (pbAiThinking != null) {
+            pbAiThinking.setVisibility(View.GONE);
+        }
+        if (tvAiReplyBadge != null) {
+            tvAiReplyBadge.setText("SANTAP AI • " + selectedMood.toUpperCase(Locale.ROOT));
+        }
+    }
+
+    private void renderInteractiveAiReply(@Nullable LlmRequestResponse.InteractiveAiResponse response) {
+        hideAiThinkingState();
+        if (response == null || !isAdded() || getContext() == null) {
+            return;
+        }
+        updateAiStatusAndTasteBadges(response.fromLiveGemini);
+        if (tvAiAssistantReply != null && !response.assistantReply.isEmpty()) {
+            tvAiAssistantReply.setText(response.assistantReply);
+            SantapMotion.animateHeroEntrance(cardAiAssistantReply, 0L);
+        }
+        if (btnResetAiChat != null) {
+            btnResetAiChat.setVisibility(repository.getConversationTurnCount() >= 2 ? View.VISIBLE : View.GONE);
+        }
+        if (cgAiFollowUps != null && hsvAiFollowUps != null) {
+            cgAiFollowUps.removeAllViews();
+            if (response.followUpPrompts != null && !response.followUpPrompts.isEmpty()) {
+                boolean isNight = (getResources().getConfiguration().uiMode
+                        & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+                MoodVisualPalette.PaletteSpec palette = MoodVisualPalette.forMood(selectedMood, isNight);
+                for (String followUp : response.followUpPrompts) {
+                    if (followUp == null || followUp.trim().isEmpty()) continue;
+                    String text = followUp.trim();
+                    Chip chip = new Chip(requireContext());
+                    chip.setText("↳ " + text);
+                    chip.setCheckable(false);
+                    chip.setTextSize(12f);
+                    chip.setTextColor(palette.accentColor);
+                    chip.setChipBackgroundColor(ColorStateList.valueOf(palette.accentSoftColor));
+                    chip.setChipStrokeColor(ColorStateList.valueOf(palette.accentColor));
+                    chip.setChipStrokeWidth(requireContext().getResources().getDisplayMetrics().density);
+                    chip.setOnClickListener(v -> {
+                        SantapMotion.animateSelectionPop(chip);
+                        if (etAiPrompt != null) {
+                            etAiPrompt.setText(text);
+                            etAiPrompt.setSelection(text.length());
+                        }
+                        runHybridAnalysis(selectedMood, text, isNetworkAvailable());
+                    });
+                    cgAiFollowUps.addView(chip);
+                }
+                hsvAiFollowUps.setVisibility(cgAiFollowUps.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+            } else {
+                hsvAiFollowUps.setVisibility(View.GONE);
+            }
+        }
     }
 
     private void triggerShakeAction(double deltaG) {
@@ -406,6 +641,7 @@ public class MoodAnalysisFragment extends Fragment
         TextView tvReason = sheetView.findViewById(R.id.tvShakePlaceReason);
         View cardSpotlight = sheetView.findViewById(R.id.cardShakeSpotlight);
         MaterialButton btnReroll = sheetView.findViewById(R.id.btnShakeReroll);
+        MaterialButton btnShakeShare = sheetView.findViewById(R.id.btnShakeShare);
         MaterialButton btnOpenDetail = sheetView.findViewById(R.id.btnShakeOpenDetail);
 
         if (ivShakePhoto != null) {
@@ -427,6 +663,13 @@ public class MoodAnalysisFragment extends Fragment
             SantapMotion.animateSelectionPop(btnReroll);
             triggerShakeAction(13.8);
         });
+        if (btnShakeShare != null) {
+            btnShakeShare.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                SantapMotion.animateSelectionPop(btnShakeShare);
+                SharePlaceHelper.sharePlace(ctx, top, selectedMood, repository.isCurrentRaining());
+            });
+        }
         btnOpenDetail.setOnClickListener(v -> {
             sheet.dismiss();
             openPlaceDetail(top);
@@ -514,6 +757,8 @@ public class MoodAnalysisFragment extends Fragment
         if (repository != null) {
             selectedMood = repository.getActiveMood();
             syncMoodVisualTheme();
+            LlmRequestResponse.InteractiveAiResponse latest = repository.getLatestInteractiveAiResponse();
+            updateAiStatusAndTasteBadges(latest != null ? latest.fromLiveGemini : isNetworkAvailable());
             repository.addWeatherListener(this);
             repository.refreshWeatherAsync(requireContext(), false);
         }
@@ -526,6 +771,30 @@ public class MoodAnalysisFragment extends Fragment
         }
         if (sensorManager != null && accelerometer != null) {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
+        }
+        if (repository != null) {
+            String[] replay = repository.consumePendingReplaySession();
+            if (replay != null) {
+                selectedMood = replay[0];
+                repository.setActiveMood(selectedMood);
+                syncMoodVisualTheme();
+                String replayPrompt = replay[1] != null ? replay[1] : "";
+                if (etAiPrompt != null) {
+                    etAiPrompt.setText(replayPrompt);
+                    etAiPrompt.setSelection(replayPrompt.length());
+                }
+                View root = getView();
+                Runnable runReplay = () -> runHybridAnalysis(
+                        selectedMood,
+                        replayPrompt,
+                        !replayPrompt.isEmpty() && isNetworkAvailable()
+                );
+                if (root != null) {
+                    root.post(runReplay);
+                } else {
+                    runReplay.run();
+                }
+            }
         }
         if (repository != null && repository.consumePendingShakeTestInAi()) {
             lastShakeTimeMs = System.currentTimeMillis();

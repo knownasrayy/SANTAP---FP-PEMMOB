@@ -1,12 +1,20 @@
 package com.santap.app.data.remote;
 
 import com.santap.app.ai.model.MoodAnalysisInput;
+import com.santap.app.ai.model.ParsedMoodIntent;
+import com.santap.app.ai.model.ScoredPlace;
+import com.santap.app.data.model.Place;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * DTO & pembangun payload JSON murni Java 11 untuk Gemini API / Vertex AI Express Mode API.
- * Memastikan LLM mengembalikan JSON terstruktur sesuai kontrak SANTAP_SSOT v1.4.
+ * Mendukung klasifikasi mood terstruktur serta generasi balasan & alasan kuliner interaktif per tempat.
  */
 public class LlmRequestResponse {
 
@@ -32,6 +40,35 @@ public class LlmRequestResponse {
             this.atmosphere = atmosphere != null ? atmosphere : "any";
             this.maxPrice = Math.max(1, Math.min(3, maxPrice));
             this.reasonHint = reasonHint != null ? reasonHint : "";
+        }
+    }
+
+    /**
+     * Hasil generasi AI interaktif real-time dari Gemini untuk Top-N tempat makan:
+     * - assistantReply: balasan hangat & personal menanggapi langsung mood/curhat & cuaca pengguna
+     * - placeReasonsById: alasan unik buatan Gemini untuk setiap tempat makan (anti copy-paste)
+     * - followUpPrompts: 3 saran lanjutan obrolan buatan Gemini yang bisa diklik pengguna
+     */
+    public static class InteractiveAiResponse {
+        public final String assistantReply;
+        public final Map<Integer, String> placeReasonsById;
+        public final List<String> followUpPrompts;
+        public final boolean fromLiveGemini;
+
+        public InteractiveAiResponse(
+                String assistantReply,
+                Map<Integer, String> placeReasonsById,
+                List<String> followUpPrompts,
+                boolean fromLiveGemini
+        ) {
+            this.assistantReply = assistantReply != null ? assistantReply.trim() : "";
+            this.placeReasonsById = placeReasonsById != null
+                    ? Collections.unmodifiableMap(new LinkedHashMap<>(placeReasonsById))
+                    : Collections.emptyMap();
+            this.followUpPrompts = followUpPrompts != null
+                    ? Collections.unmodifiableList(new ArrayList<>(followUpPrompts))
+                    : Collections.emptyList();
+            this.fromLiveGemini = fromLiveGemini;
         }
     }
 
@@ -88,6 +125,155 @@ public class LlmRequestResponse {
                 dayNight,
                 lightCtx
         );
+    }
+
+    /**
+     * System prompt untuk asisten kuliner generatif SANTAP agar benar-benar merespons secara
+     * interaktif, spesifik ke tiap makanan, dan memberi saran lanjutan obrolan yang alami.
+     */
+    public static String buildInteractiveSystemPrompt() {
+        return "Kamu adalah SANTAP AI, teman kuliner Surabaya yang hangat, ekspresif, dan interaktif. "
+                + "Tanggapi langsung perasaan, curhatan, atau pilihan mood pengguna beserta cuaca Surabaya saat ini "
+                + "dengan bahasa Indonesia yang natural dan santai (seperti teman yang tahu banyak tempat makan enak, bukan robot). "
+                + "DILARANG keras mengulang pola kalimat pembuka yang sama untuk setiap tempat makan (misalnya dilarang menulis 'Cocok untuk suasana hati...' berulang-ulang). "
+                + "Setiap tempat WAJIB punya alasan unik yang menyebut karakter hidangan atau suasana khas tempat itu serta hubungannya dengan perasaan & cuaca pengguna. "
+                + "Gunakan HANYA tempat dari daftar kandidat yang diberikan (jangan mengarang tempat baru). "
+                + "Jangan gunakan tanda em dash. "
+                + "Balas HANYA 1 objek JSON valid tanpa markdown dengan skema persis:\n"
+                + "{\"assistant_reply\":\"balasan obrolan hangat 1-2 kalimat maks 38 kata\","
+                + "\"place_reasons\":[{\"id\":1,\"reason\":\"alasan unik 1 kalimat maks 24 kata\"}],"
+                + "\"follow_ups\":[\"opsi lanjutan singkat 2-5 kata\",\"opsi 2\",\"opsi 3\"]}";
+    }
+
+    /**
+     * Membangun payload JSON request untuk generasi respon interaktif Top-N tempat via Gemini.
+     */
+    public static String buildInteractiveGenerateJson(
+            MoodAnalysisInput input,
+            ParsedMoodIntent intent,
+            List<ScoredPlace> topPlaces,
+            List<String> conversationHistory
+    ) {
+        return buildInteractiveGenerateJson(input, intent, topPlaces, conversationHistory, false);
+    }
+
+    public static String buildInteractiveGenerateJson(
+            MoodAnalysisInput input,
+            ParsedMoodIntent intent,
+            List<ScoredPlace> topPlaces,
+            List<String> conversationHistory,
+            boolean useMinimalThinking
+    ) {
+        return buildInteractiveGenerateJson(input, intent, topPlaces, conversationHistory, useMinimalThinking, "");
+    }
+
+    public static String buildInteractiveGenerateJson(
+            MoodAnalysisInput input,
+            ParsedMoodIntent intent,
+            List<ScoredPlace> topPlaces,
+            List<String> conversationHistory,
+            boolean useMinimalThinking,
+            String personalTasteSummary
+    ) {
+        String userPrompt = buildInteractiveUserPrompt(input, intent, topPlaces, conversationHistory, personalTasteSummary);
+        String thinkingField = useMinimalThinking
+                ? ",\"thinkingConfig\":{\"thinkingLevel\":\"MINIMAL\"}"
+                : "";
+        return "{"
+                + "\"systemInstruction\":{\"parts\":[{\"text\":\"" + escapeJson(buildInteractiveSystemPrompt()) + "\"}]},"
+                + "\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"" + escapeJson(userPrompt) + "\"}]}],"
+                + "\"generationConfig\":{"
+                + "\"temperature\":0.8,"
+                + "\"maxOutputTokens\":2048,"
+                + "\"responseMimeType\":\"application/json\""
+                + thinkingField
+                + "}"
+                + "}";
+    }
+
+    public static String buildInteractiveUserPrompt(
+            MoodAnalysisInput input,
+            ParsedMoodIntent intent,
+            List<ScoredPlace> topPlaces,
+            List<String> conversationHistory
+    ) {
+        return buildInteractiveUserPrompt(input, intent, topPlaces, conversationHistory, "");
+    }
+
+    public static String buildInteractiveUserPrompt(
+            MoodAnalysisInput input,
+            ParsedMoodIntent intent,
+            List<ScoredPlace> topPlaces,
+            List<String> conversationHistory,
+            String personalTasteSummary
+    ) {
+        StringBuilder sb = new StringBuilder();
+        String rawText = input != null && input.rawText != null ? input.rawText.trim() : "";
+        String emoji = input != null && input.selectedEmoji != null ? input.selectedEmoji.trim() : "";
+        String detected = intent != null && intent.detectedEmotion != null ? intent.detectedEmotion : "santai";
+        float tempC = input != null ? input.weatherTempC : 29.0f;
+        boolean raining = input != null && input.isRaining;
+        String dayNight = input != null ? input.getDayNightContext() : "siang";
+        String lightCtx = input != null ? input.getLightContext() : "terang";
+
+        if (personalTasteSummary != null && !personalTasteSummary.trim().isEmpty()) {
+            sb.append("Profil selera favorit pengguna dari riwayat sebelumnya: ")
+                    .append(personalTasteSummary.trim())
+                    .append("\n");
+        }
+
+        if (conversationHistory != null && !conversationHistory.isEmpty()) {
+            sb.append("Riwayat obrolan sebelumnya:\n");
+            int start = Math.max(0, conversationHistory.size() - 4);
+            for (int i = start; i < conversationHistory.size(); i++) {
+                sb.append("- ").append(conversationHistory.get(i)).append("\n");
+            }
+        }
+
+        sb.append("Input pengguna sekarang: ");
+        if (!rawText.isEmpty()) {
+            sb.append("\"").append(rawText).append("\" (mood terdeteksi: ").append(detected).append(")");
+        } else {
+            sb.append("memilih mood ").append(emoji.isEmpty() ? detected : emoji);
+        }
+        sb.append("\n");
+
+        sb.append(String.format(
+                Locale.ROOT,
+                "Konteks Surabaya sekarang: suhu %.0f C, hujan=%s, waktu=%s, pencahayaan=%s.\n",
+                tempC,
+                raining ? "ya (sedang gerimis/hujan)" : "tidak",
+                dayNight,
+                lightCtx
+        ));
+
+        sb.append("Kandidat tempat makan terbaik untuk diberi alasan unik (tulis alasan berbeda untuk tiap id):\n");
+        if (topPlaces != null) {
+            int limit = Math.min(5, topPlaces.size());
+            for (int i = 0; i < limit; i++) {
+                ScoredPlace sp = topPlaces.get(i);
+                Place p = sp != null ? sp.place : null;
+                if (p == null) continue;
+                String distStr = sp.distanceMeters < 1000f
+                        ? Math.round(sp.distanceMeters) + " m"
+                        : String.format(Locale.ROOT, "%.1f km", sp.distanceMeters / 1000f);
+                String env = p.hasAc ? "indoor ber-AC" : (p.isIndoor ? "indoor" : "outdoor santai");
+                String price = p.priceTier <= 1 ? "hemat" : (p.priceTier == 2 ? "menengah" : "premium");
+                sb.append(String.format(
+                        Locale.ROOT,
+                        "- id=%d | %s | kategori=%s | jarak=%s | harga=%s | ruang=%s | tipe=%s | skor=%d%%\n",
+                        p.id,
+                        p.name,
+                        p.category,
+                        distStr,
+                        price,
+                        env,
+                        p.foodTemp,
+                        Math.round(sp.totalScore)
+                ));
+            }
+        }
+        return sb.toString();
     }
 
     public static String escapeJson(String input) {

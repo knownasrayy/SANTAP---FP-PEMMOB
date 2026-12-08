@@ -385,7 +385,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:hint="Ceritakan mood &amp; selera makanmu..."
+                android:hint="Ceritakan atau ucapkan mood..."
                 app:boxBackgroundColor="@color/santap_surface"
                 app:boxCornerRadiusBottomEnd="@dimen/radius_md"
                 app:boxCornerRadiusBottomStart="@dimen/radius_md"
@@ -403,6 +403,26 @@
                     android:textColor="@color/santap_text_primary"
                     android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVoicePrompt"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="48dp"
+                android:layout_height="54dp"
+                android:layout_marginStart="8dp"
+                android:contentDescription="Curhat dengan suara"
+                android:insetLeft="0dp"
+                android:insetTop="0dp"
+                android:insetRight="0dp"
+                android:insetBottom="0dp"
+                app:backgroundTint="@color/santap_primary_soft"
+                app:cornerRadius="@dimen/radius_md"
+                app:icon="@drawable/ic_mic"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconTint="@color/santap_primary"
+                app:strokeColor="@color/santap_primary"
+                app:strokeWidth="1.2dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSendPrompt"
@@ -471,6 +491,131 @@
                     android:text="Hemat mahasiswa" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
+
+        <!-- 3c. Kartu Balasan Interaktif SANTAP AI (Real-Time Gemini + Follow-Up Chips) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardAiAssistantReply"
+            style="@style/Theme.SANTAP.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="@color/santap_surface"
+            app:cardCornerRadius="@dimen/radius_md"
+            app:strokeColor="@color/santap_primary"
+            app:strokeWidth="1.2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/ivAiReplySparkle"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_auto_awesome"
+                        app:tint="@color/santap_primary" />
+
+                    <TextView
+                        android:id="@+id/tvAiReplyBadge"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:letterSpacing="0.06"
+                        android:text="SANTAP AI"
+                        android:textColor="@color/santap_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvAiConnectionStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_pill_badge"
+                        android:backgroundTint="@color/score_high_soft"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="3dp"
+                        android:text="● AI Live"
+                        android:textColor="@color/score_high"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <ProgressBar
+                        android:id="@+id/pbAiThinking"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:indeterminate="true"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/btnResetAiChat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="2dp"
+                        android:text="Obrolan baru"
+                        android:textColor="@color/santap_text_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvPersonalTasteBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_pill_badge"
+                    android:backgroundTint="@color/santap_primary_soft"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="✦ Disesuaikan seleramu"
+                    android:textColor="@color/santap_primary"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvAiAssistantReply"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:lineSpacingMultiplier="1.35"
+                    android:text="Halo! Pilih mood di atas atau ceritakan kamu lagi pengen makan apa, nanti aku pilihkan spot Surabaya yang paling pas."
+                    android:textColor="@color/santap_text_primary"
+                    android:textSize="13.5sp" />
+
+                <HorizontalScrollView
+                    android:id="@+id/hsvAiFollowUps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:scrollbars="none"
+                    android:visibility="gone">
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/cgAiFollowUps"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        app:chipSpacingHorizontal="8dp"
+                        app:singleLine="true" />
+                </HorizontalScrollView>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- 4. Banner Shake Detection Interaktif -->
         <LinearLayout

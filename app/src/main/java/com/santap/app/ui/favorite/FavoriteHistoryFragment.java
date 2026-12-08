@@ -4,9 +4,11 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -23,15 +25,27 @@ import com.google.android.material.tabs.TabLayout;
 import com.santap.app.R;
 import com.santap.app.data.SantapRepository;
 import com.santap.app.data.model.Place;
+import com.santap.app.ui.common.MoodInsightAnalyzer;
+import com.santap.app.ui.common.SantapMotion;
 import com.santap.app.ui.detail.PlaceDetailActivity;
+import com.santap.app.ui.main.MainActivity;
 
 import java.util.List;
+import java.util.Locale;
 
 public class FavoriteHistoryFragment extends Fragment {
 
     private SantapRepository repository;
     private RecyclerView rvFavHistory;
     private TextView tvEmptyState;
+    private TextView tvInsightDominantMood;
+    private TextView tvInsightTopCategory;
+    private TextView tvInsightAvgScore;
+    private TextView tvInsightSummary;
+    private View barInsightWarm;
+    private View barInsightCalm;
+    private View barInsightFresh;
+    private MaterialButton btnReplayLastSession;
     private int currentTab = 0;
 
     @Nullable
@@ -50,6 +64,14 @@ public class FavoriteHistoryFragment extends Fragment {
         TabLayout tabLayout = view.findViewById(R.id.tabLayout);
         rvFavHistory = view.findViewById(R.id.rvFavHistory);
         tvEmptyState = view.findViewById(R.id.tvEmptyState);
+        tvInsightDominantMood = view.findViewById(R.id.tvInsightDominantMood);
+        tvInsightTopCategory = view.findViewById(R.id.tvInsightTopCategory);
+        tvInsightAvgScore = view.findViewById(R.id.tvInsightAvgScore);
+        tvInsightSummary = view.findViewById(R.id.tvInsightSummary);
+        barInsightWarm = view.findViewById(R.id.barInsightWarm);
+        barInsightCalm = view.findViewById(R.id.barInsightCalm);
+        barInsightFresh = view.findViewById(R.id.barInsightFresh);
+        btnReplayLastSession = view.findViewById(R.id.btnReplayLastSession);
         rvFavHistory.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
@@ -76,6 +98,7 @@ public class FavoriteHistoryFragment extends Fragment {
     }
 
     private void refreshList() {
+        bindMoodInsightCard();
         if (currentTab == 0) {
             List<Place> favs = repository.getFavoritePlaces();
             if (favs.isEmpty()) {
@@ -115,6 +138,58 @@ public class FavoriteHistoryFragment extends Fragment {
                 tvEmptyState.setVisibility(View.GONE);
                 rvFavHistory.setAdapter(new AiHistoryAdapter(repository.getAiHistory()));
             }
+        }
+    }
+
+    private void bindMoodInsightCard() {
+        if (repository == null || !isAdded()) {
+            return;
+        }
+        MoodInsightAnalyzer.InsightSummary summary = MoodInsightAnalyzer.analyze(
+                repository.getAiHistory(),
+                repository.getFavoritePlaces(),
+                repository.getPersonalTasteSummary()
+        );
+        if (tvInsightDominantMood != null) {
+            String suffix = summary.dominantMoodCount > 0 ? " (" + summary.dominantMoodCount + "x)" : "";
+            tvInsightDominantMood.setText(summary.dominantMood + suffix);
+        }
+        if (tvInsightTopCategory != null) {
+            tvInsightTopCategory.setText(summary.topCategory);
+        }
+        if (tvInsightAvgScore != null) {
+            tvInsightAvgScore.setText(String.format(Locale.ROOT, "✦ %d%%", summary.avgMatchScore));
+        }
+        if (tvInsightSummary != null) {
+            tvInsightSummary.setText(summary.summaryText);
+        }
+        setBarWeight(barInsightWarm, summary.warmRatio);
+        setBarWeight(barInsightCalm, summary.calmRatio);
+        setBarWeight(barInsightFresh, summary.freshRatio);
+
+        if (btnReplayLastSession != null) {
+            boolean hasPlace = summary.lastSessionPlace != null && !summary.lastSessionPlace.isEmpty();
+            String label = hasPlace
+                    ? "↻ Ulangi Sesi Terakhir (" + summary.lastSessionMood + " • " + summary.lastSessionPlace + ")"
+                    : "↻ Ulangi Sesi Terakhir (" + summary.lastSessionMood + ")";
+            btnReplayLastSession.setText(label);
+            btnReplayLastSession.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                SantapMotion.animateSelectionPop(btnReplayLastSession);
+                repository.setPendingReplaySession(summary.lastSessionMood, summary.lastSessionPrompt);
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).switchToTab(R.id.nav_ai);
+                }
+            });
+        }
+    }
+
+    private static void setBarWeight(@Nullable View bar, float ratio) {
+        if (bar == null) return;
+        ViewGroup.LayoutParams lp = bar.getLayoutParams();
+        if (lp instanceof LinearLayout.LayoutParams) {
+            ((LinearLayout.LayoutParams) lp).weight = Math.max(0.08f, ratio);
+            bar.setLayoutParams(lp);
         }
     }
 

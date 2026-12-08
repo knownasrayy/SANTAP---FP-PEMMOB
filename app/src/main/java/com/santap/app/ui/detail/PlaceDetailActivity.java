@@ -34,8 +34,10 @@ import com.santap.app.data.SantapRepository;
 import com.santap.app.data.model.Place;
 import com.santap.app.ui.common.AiInteractiveFeedback;
 import com.santap.app.ui.common.MoodVisualPalette;
+import com.santap.app.ui.common.PlaceMenuAdvisor;
 import com.santap.app.ui.common.PlacePhotoResolver;
 import com.santap.app.ui.common.SantapMotion;
+import com.santap.app.ui.common.SharePlaceHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -117,8 +119,16 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
         MaterialButton btnAiFeedbackNext = findViewById(R.id.btnAiFeedbackNext);
         View stickyDetailBottomBar = findViewById(R.id.stickyDetailBottomBar);
         btnToggleFavorite = findViewById(R.id.btnToggleFavorite);
+        MaterialButton btnShareTop = findViewById(R.id.btnShareTop);
+        MaterialButton btnShareBottom = findViewById(R.id.btnShareBottom);
         MaterialButton btnRouteInMap = findViewById(R.id.btnRouteInMap);
         MaterialButton btnNavigate = findViewById(R.id.btnNavigate);
+        MaterialCardView cardMenuSuggestion = findViewById(R.id.cardMenuSuggestion);
+        TextView tvMenuSuggestionTitle = findViewById(R.id.tvMenuSuggestionTitle);
+        TextView tvMenuSignatureDish = findViewById(R.id.tvMenuSignatureDish);
+        TextView tvMenuOrderingTip = findViewById(R.id.tvMenuOrderingTip);
+        TextView tvMenuAddon1 = findViewById(R.id.tvMenuAddon1);
+        TextView tvMenuAddon2 = findViewById(R.id.tvMenuAddon2);
 
         btnBack.setOnClickListener(v -> finish());
 
@@ -154,20 +164,60 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
                     SantapMotion.animateSelectionPop(btnAiFeedbackLike);
                     List<String> updatedTags = new ArrayList<>(place.getVibeTags());
                     if (!updatedTags.contains("Cocok AI")) {
-                        updatedTags.add("Cocok AI");
+                    updatedTags.add("Cocok AI");
                         repository.updatePlaceVibeTags(place, updatedTags);
                         Chip newChip = new Chip(this);
                         newChip.setText("Cocok AI");
                         newChip.setClickable(false);
                         cgVibeTags.addView(newChip);
                     }
+                    repository.recordPositiveTasteSignal(place);
                     styleAiLikeButton(btnAiFeedbackLike, true, moodPalette);
+                    String learnedTaste = repository.getPersonalTasteSummary();
                     if (tvDetailAiGreeting != null) {
-                        tvDetailAiGreeting.setText("Terima kasih! Seleramu sudah dicatat AI agar rekomendasi untuk mood "
-                                + activeMood + " semakin tepat.");
+                        String tasteNote = learnedTaste != null && !learnedTaste.isEmpty()
+                                ? " Profil seleramu (" + learnedTaste + ") diperbarui agar rekomendasi berikutnya makin pas."
+                                : "";
+                        tvDetailAiGreeting.setText("Terima kasih! Seleramu sudah dicatat AI untuk mood "
+                                + activeMood + "." + tasteNote);
                     }
                     showAiSnackbar(stickyDetailBottomBar, AiInteractiveFeedback.buildPositiveFeedbackAck(place), moodPalette);
                 });
+            }
+            if (cardMenuSuggestion != null) {
+                PlaceMenuAdvisor.MenuSuggestion menuSuggestion = PlaceMenuAdvisor.suggestFor(
+                        place, repository.isCurrentRaining(), repository.getCurrentTempC());
+                cardMenuSuggestion.setStrokeColor(moodPalette.accentColor);
+                if (tvMenuSuggestionTitle != null) {
+                    tvMenuSuggestionTitle.setTextColor(moodPalette.accentColor);
+                }
+                if (tvMenuSignatureDish != null) {
+                    tvMenuSignatureDish.setText(menuSuggestion.signatureDish);
+                }
+                if (tvMenuOrderingTip != null) {
+                    tvMenuOrderingTip.setText(menuSuggestion.orderingTip);
+                }
+                if (tvMenuAddon1 != null) {
+                    tvMenuAddon1.setText(menuSuggestion.addon1);
+                    tvMenuAddon1.setTextColor(moodPalette.accentColor);
+                    tvMenuAddon1.setBackgroundTintList(ColorStateList.valueOf(moodPalette.accentSoftColor));
+                }
+                if (tvMenuAddon2 != null) {
+                    tvMenuAddon2.setText(menuSuggestion.addon2);
+                    tvMenuAddon2.setTextColor(moodPalette.accentColor);
+                    tvMenuAddon2.setBackgroundTintList(ColorStateList.valueOf(moodPalette.accentSoftColor));
+                }
+            }
+            View.OnClickListener shareClick = v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                SantapMotion.animateSelectionPop(v);
+                SharePlaceHelper.sharePlace(this, place, activeMood, repository.isCurrentRaining());
+            };
+            if (btnShareTop != null) {
+                btnShareTop.setOnClickListener(shareClick);
+            }
+            if (btnShareBottom != null) {
+                btnShareBottom.setOnClickListener(shareClick);
             }
             if (btnAiFeedbackNext != null) {
                 btnAiFeedbackNext.setOnClickListener(v -> {
@@ -299,7 +349,7 @@ public class PlaceDetailActivity extends AppCompatActivity implements SensorEven
             MoodVisualPalette.PaletteSpec palette
     ) {
         if (liked) {
-            button.setText("✓ Dicatat AI");
+            button.setText("✓ Selera Dipelajari AI");
             button.setBackgroundTintList(ColorStateList.valueOf(palette.accentColor));
             button.setTextColor(Color.WHITE);
         } else {

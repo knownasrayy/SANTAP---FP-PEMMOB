@@ -29,6 +29,7 @@ public class SantapLocalPersistence {
     private static final String KEY_VIBE_TAGS_MAP = "place_vibe_tags_json";
     private static final String KEY_CUSTOM_PLACES = "custom_places_json";
     private static final String KEY_AI_HISTORY = "ai_history_json";
+    private static final String KEY_TASTE_PROFILE = "personal_taste_profile_json";
     private static final int MAX_PERSISTED_HISTORY = 50;
 
     private final SharedPreferences prefs;
@@ -207,5 +208,38 @@ public class SantapLocalPersistence {
 
     public boolean hasPersistedHistory() {
         return prefs.contains(KEY_AI_HISTORY);
+    }
+
+    public void saveTasteCounts(Map<String, Integer> tasteCounts) {
+        if (tasteCounts == null) return;
+        try {
+            JSONObject obj = new JSONObject();
+            for (Map.Entry<String, Integer> entry : tasteCounts.entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    obj.put(entry.getKey(), entry.getValue());
+                }
+            }
+            prefs.edit().putString(KEY_TASTE_PROFILE, obj.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public Map<String, Integer> loadTasteCounts() {
+        Map<String, Integer> result = new HashMap<>();
+        String raw = prefs.getString(KEY_TASTE_PROFILE, "");
+        if (raw == null || raw.isEmpty()) return result;
+        try {
+            JSONObject obj = new JSONObject(raw);
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                int v = obj.optInt(k, 0);
+                if (v > 0) {
+                    result.put(k, v);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return result;
     }
 }

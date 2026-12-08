@@ -22,6 +22,7 @@ import com.santap.app.data.model.MoodSessionLog;
 import com.santap.app.data.model.Place;
 import com.santap.app.data.model.RecommendationLog;
 import com.santap.app.data.remote.LlmApiService;
+import com.santap.app.data.remote.LlmRequestResponse;
 import com.santap.app.data.remote.WeatherApiService;
 
 import org.json.JSONArray;
@@ -46,6 +47,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Local Single Source of Truth (SSOT) Repository for UI/UX, Seed Culinary POIs (36 Surabaya/ITS POIs),
@@ -66,6 +68,10 @@ public class SantapRepository {
         void onComplete(SantapAiEngine.AnalysisResult result);
     }
 
+    public interface InteractiveAiCallback {
+        void onInteractiveReply(LlmRequestResponse.InteractiveAiResponse response);
+    }
+
     public interface WeatherContextListener {
         void onWeatherContextUpdated();
     }
@@ -76,12 +82,20 @@ public class SantapRepository {
     private final AiSessionLogger.InMemory sessionLogger = new AiSessionLogger.InMemory();
     private final OfflineMoodLexicon offlineLexicon = new OfflineMoodLexicon();
     private final ContextFusionScorer contextScorer = new ContextFusionScorer();
+    private final LlmApiService llmService;
     private final HybridMoodAnalyzer hybridAnalyzer;
     private final SantapAiEngine aiEngine;
     private final WeatherApiService weatherApiService = new WeatherApiService();
     private final ExecutorService weatherExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService interactiveAiExecutor = Executors.newSingleThreadExecutor();
     private final AtomicBoolean weatherFetchInFlight = new AtomicBoolean(false);
+    private final AtomicInteger interactiveRequestSeq = new AtomicInteger(0);
     private final Set<WeatherContextListener> weatherListeners = new CopyOnWriteArraySet<>();
+    private final List<String> aiConversationMemory = new ArrayList<>();
+    private final Map<String, Integer> tasteCounts = new HashMap<>();
+    private volatile LlmRequestResponse.InteractiveAiResponse latestInteractiveAiResponse = null;
+    private volatile String pendingReplayMood = null;
+    private volatile String pendingReplayPrompt = null;
 
     private int nextPlaceId = 100;
     private boolean assetsSeedLoaded = false;
@@ -118,7 +132,7 @@ public class SantapRepository {
     private String currentWeatherSource = WeatherApiService.SOURCE_OFFLINE_DEFAULT;
 
     private SantapRepository() {
-        LlmApiService llmService = new LlmApiService(
+        this.llmService = new LlmApiService(
                 BuildConfig.LLM_API_KEY,
                 BuildConfig.LLM_MODEL,
                 LlmApiService.DEFAULT_TIMEOUT_MS
@@ -259,6 +273,13 @@ public class SantapRepository {
             aiHistory.clear();
             aiHistory.addAll(persistedHistory);
         }
+
+        // 4. Pulihkan profil selera pribadi
+        Map<String, Integer> loadedTaste = localPersistence.loadTasteCounts();
+        if (loadedTaste != null && !loadedTaste.isEmpty()) {
+            tasteCounts.clear();
+            tasteCounts.putAll(loadedTaste);
+        }
     }
 
     private static String joinTagsCsv(List<String> tags) {
@@ -310,6 +331,152 @@ public class SantapRepository {
 
     public boolean isLocalMlModelLoaded() {
         return localMlModelLoaded;
+    }
+
+    public boolean isLiveGeminiConfigured() {
+        return llmService != null && llmService.isConfigured();
+    }
+
+    public LlmRequestResponse.InteractiveAiResponse getLatestInteractiveAiResponse() {
+        return latestInteractiveAiResponse;
+    }
+
+    public synchronized int getConversationTurnCount() {
+        return aiConversationMemory.size();
+    }
+
+    public synchronized void resetAiConversationMemory() {
+        aiConversationMemory.clear();
+        latestInteractiveAiResponse = null;
+        interactiveRequestSeq.incrementAndGet();
+    }
+
+    /**
+     * Tahap 2 Hybrid AI (Retrieval + Gemini Generation):
+     * Mengirim konteks mood/curhat + cuaca + Top-6 tempat makan terbaik beserta memori obrolan singkat
+     * ke Gemini API agar Gemini sendiri yang mengarang balasan interaktif, alasan unik tiap tempat,
+     * dan 3 opsi lanjutan obrolan secara real-time. Otomatis fallback bersih saat offline.
+     */
+    public void generateInteractiveAiReplyAsync(
+            String selectedMood,
+            String promptText,
+            String initialFoodPref,
+            SantapAiEngine.AnalysisResult baseResult,
+            boolean isOnline,
+            InteractiveAiCallback callback
+    ) {
+        if (baseResult == null || baseResult.scoredPlaces == null || baseResult.scoredPlaces.isEmpty()) {
+            return;
+        }
+        final int requestId = interactiveRequestSeq.incrementAndGet();
+        final MoodAnalysisInput input = buildContextInput(selectedMood, promptText, initialFoodPref);
+        final List<ScoredPlace> topSnapshot = new ArrayList<>(
+                baseResult.scoredPlaces.subList(0, Math.min(6, baseResult.scoredPlaces.size())));
+        final List<String> historySnapshot;
+        synchronized (this) {
+            historySnapshot = new ArrayList<>(aiConversationMemory);
+        }
+
+        interactiveAiExecutor.execute(() -> {
+            if (requestId != interactiveRequestSeq.get()) {
+                return;
+            }
+            LlmRequestResponse.InteractiveAiResponse response = null;
+            if (isOnline && llmService != null && llmService.isConfigured()) {
+                try {
+                    response = llmService.generateInteractiveRecommendation(
+                            input,
+                            baseResult.intent,
+                            topSnapshot,
+                            historySnapshot,
+                            getPersonalTasteSummary()
+                    );
+                } catch (Exception ignoredFallback) {
+                    // Fallback bersih di bawah tanpa crash saat jaringan lambat / offline
+                }
+            }
+
+            if (requestId != interactiveRequestSeq.get()) {
+                return;
+            }
+
+            if (response == null || response.assistantReply.isEmpty()) {
+                response = buildOfflineInteractiveFallback(selectedMood, promptText, baseResult, topSnapshot);
+            } else {
+                applyInteractiveReasonsToPlaces(response.placeReasonsById);
+                recordConversationTurn(selectedMood, promptText, response.assistantReply);
+            }
+
+            latestInteractiveAiResponse = response;
+            if (callback != null) {
+                callback.onInteractiveReply(response);
+            }
+        });
+    }
+
+    private synchronized void applyInteractiveReasonsToPlaces(Map<Integer, String> placeReasonsById) {
+        if (placeReasonsById == null || placeReasonsById.isEmpty()) {
+            return;
+        }
+        for (Place place : places) {
+            String geminiReason = placeReasonsById.get(place.getId());
+            if (geminiReason != null && !geminiReason.trim().isEmpty()) {
+                place.setAiReason(geminiReason.trim());
+            }
+        }
+    }
+
+    private synchronized void recordConversationTurn(String selectedMood, String promptText, String assistantReply) {
+        String userSummary = (promptText != null && !promptText.trim().isEmpty())
+                ? promptText.trim()
+                : ("Pilih mood " + (selectedMood != null ? selectedMood : activeMood));
+        aiConversationMemory.add("User: " + userSummary);
+        if (assistantReply != null && !assistantReply.trim().isEmpty()) {
+            aiConversationMemory.add("SANTAP AI: " + assistantReply.trim());
+        }
+        while (aiConversationMemory.size() > 6) {
+            aiConversationMemory.remove(0);
+        }
+    }
+
+    private LlmRequestResponse.InteractiveAiResponse buildOfflineInteractiveFallback(
+            String selectedMood,
+            String promptText,
+            SantapAiEngine.AnalysisResult baseResult,
+            List<ScoredPlace> topSnapshot
+    ) {
+        String mood = (selectedMood != null && !selectedMood.trim().isEmpty())
+                ? selectedMood.trim()
+                : (baseResult.intent != null ? capitalize(baseResult.intent.detectedEmotion) : activeMood);
+        String topName = (!topSnapshot.isEmpty() && topSnapshot.get(0).place != null)
+                ? topSnapshot.get(0).place.getName()
+                : "pilihan terdekat";
+        String weatherDesc = currentIsRaining
+                ? "cuaca sedang hujan (" + Math.round(currentTempC) + "°C)"
+                : "suhu " + Math.round(currentTempC) + "°C";
+        String reply;
+        if (promptText != null && !promptText.trim().isEmpty()) {
+            reply = String.format(
+                    Locale.ROOT,
+                    "Siap, aku sudah sesuaikan untuk \"%s\" saat %s. Rekomendasi utamaku sekarang %s, mau disaring lagi?",
+                    promptText.trim(),
+                    weatherDesc,
+                    topName
+            );
+        } else {
+            reply = String.format(
+                    Locale.ROOT,
+                    "Untuk mood %s saat %s, %s paling pas di sekitarmu sekarang. Ceritakan saja kalau ingin cari rasa atau suasana lain!",
+                    mood,
+                    weatherDesc,
+                    topName
+            );
+        }
+        List<String> followUps = new ArrayList<>();
+        followUps.add("Cari yang lebih hemat");
+        followUps.add(currentIsRaining ? "Pengen kuah hangat" : "Cari yang dingin ber-AC");
+        followUps.add("Yang pedas mengenyangkan");
+        return new LlmRequestResponse.InteractiveAiResponse(reply, Collections.emptyMap(), followUps, false);
     }
 
     public void setAiRoutingMode(HybridMoodAnalyzer.RoutingMode mode) {
@@ -474,10 +641,13 @@ public class SantapRepository {
         if (scoredPlaces == null || scoredPlaces.isEmpty()) {
             return;
         }
+        int totalSignals = tasteCounts.getOrDefault("total_signals", 0);
         Map<Integer, ScoredPlace> byId = new HashMap<>();
         List<Place> reordered = new ArrayList<>(scoredPlaces.size());
         for (ScoredPlace sp : scoredPlaces) {
-            sp.place.setAiScore(Math.round(sp.totalScore));
+            int baseScore = Math.round(sp.totalScore);
+            int boost = totalSignals > 0 ? computePersonalTasteBoost(sp.place) : 0;
+            sp.place.setAiScore(Math.min(100, baseScore + boost));
             sp.place.setAiMoodScore(Math.round(sp.moodScore));
             sp.place.setAiWeatherScore(Math.round(sp.weatherScore));
             sp.place.setAiDistanceScore(Math.round(sp.distanceScore));
@@ -492,8 +662,120 @@ public class SantapRepository {
                 reordered.add(existing);
             }
         }
+        if (totalSignals > 0) {
+            Collections.sort(reordered, (a, b) -> Integer.compare(b.getAiScore(), a.getAiScore()));
+        }
         places.clear();
         places.addAll(reordered);
+    }
+
+    private int computePersonalTasteBoost(Place place) {
+        if (place == null) return 0;
+        int boost = 0;
+        String foodTemp = place.foodTemp != null ? place.foodTemp : "";
+        if ("hot_soup".equals(foodTemp) && tasteCounts.getOrDefault("hot_soup", 0) > 0) {
+            boost += 2;
+        } else if ("cold_fresh".equals(foodTemp) && tasteCounts.getOrDefault("cold_fresh", 0) > 0) {
+            boost += 2;
+        } else if ("warm".equals(foodTemp) && tasteCounts.getOrDefault("warm", 0) > 0) {
+            boost += 1;
+        }
+        if (place.isHasAc() && tasteCounts.getOrDefault("has_ac", 0) > 0) {
+            boost += 1;
+        }
+        if (place.getPriceTier() == 1 && tasteCounts.getOrDefault("budget", 0) > 0) {
+            boost += 1;
+        }
+        return Math.min(4, boost);
+    }
+
+    public synchronized void recordPositiveTasteSignal(Place place) {
+        if (place == null) return;
+        String temp = place.foodTemp != null ? place.foodTemp : "";
+        if ("hot_soup".equals(temp) || "warm".equals(temp) || "cold_fresh".equals(temp)) {
+            tasteCounts.put(temp, tasteCounts.getOrDefault(temp, 0) + 1);
+        }
+        if (place.isHasAc()) {
+            tasteCounts.put("has_ac", tasteCounts.getOrDefault("has_ac", 0) + 1);
+        }
+        if (place.getPriceTier() == 1) {
+            tasteCounts.put("budget", tasteCounts.getOrDefault("budget", 0) + 1);
+        }
+        String lowerName = place.getName() != null ? place.getName().toLowerCase(Locale.ROOT) : "";
+        String lowerCat = place.getCategory() != null ? place.getCategory().toLowerCase(Locale.ROOT) : "";
+        if (lowerCat.contains("kafe") || lowerName.contains("kopi") || lowerName.contains("cafe")) {
+            tasteCounts.put("kafe", tasteCounts.getOrDefault("kafe", 0) + 1);
+        }
+        if (lowerName.contains("penyet") || lowerName.contains("sambel") || lowerName.contains("sambal")
+                || lowerName.contains("geprek") || lowerName.contains("gacoan") || lowerName.contains("rawon")) {
+            tasteCounts.put("pedas", tasteCounts.getOrDefault("pedas", 0) + 1);
+        }
+        tasteCounts.put("total_signals", tasteCounts.getOrDefault("total_signals", 0) + 1);
+        if (localPersistence != null) {
+            localPersistence.saveTasteCounts(tasteCounts);
+        }
+    }
+
+    public synchronized int getPersonalTasteSignalCount() {
+        return tasteCounts.getOrDefault("total_signals", 0);
+    }
+
+    public synchronized String getPersonalTasteSummary() {
+        int total = tasteCounts.getOrDefault("total_signals", 0);
+        if (total <= 0) {
+            return "";
+        }
+        List<Map.Entry<String, Integer>> ranked = new ArrayList<>();
+        String[] trackedKeys = {"hot_soup", "has_ac", "budget", "cold_fresh", "pedas", "kafe", "warm"};
+        for (String key : trackedKeys) {
+            int count = tasteCounts.getOrDefault(key, 0);
+            if (count > 0) {
+                ranked.add(new java.util.AbstractMap.SimpleEntry<>(key, count));
+            }
+        }
+        if (ranked.isEmpty()) {
+            return "";
+        }
+        ranked.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
+        StringBuilder sb = new StringBuilder();
+        int limit = Math.min(2, ranked.size());
+        for (int i = 0; i < limit; i++) {
+            if (i > 0) sb.append(" • ");
+            sb.append(formatTasteKeyLabel(ranked.get(i).getKey()));
+        }
+        sb.append(" (").append(total).append("x)");
+        return sb.toString();
+    }
+
+    private static String formatTasteKeyLabel(String key) {
+        switch (key) {
+            case "hot_soup": return "Kuah Hangat";
+            case "has_ac": return "Ber-AC";
+            case "budget": return "Hemat";
+            case "cold_fresh": return "Segar Dingin";
+            case "pedas": return "Selera Pedas";
+            case "kafe": return "Suasana Kafe";
+            case "warm": return "Hidangan Hangat";
+            default: return "Kuliner Favorit";
+        }
+    }
+
+    public synchronized void setPendingReplaySession(String mood, String prompt) {
+        this.pendingReplayMood = mood;
+        this.pendingReplayPrompt = prompt;
+    }
+
+    public synchronized String[] consumePendingReplaySession() {
+        if (pendingReplayMood == null && pendingReplayPrompt == null) {
+            return null;
+        }
+        String[] result = new String[]{
+                pendingReplayMood != null ? pendingReplayMood : activeMood,
+                pendingReplayPrompt != null ? pendingReplayPrompt : ""
+        };
+        pendingReplayMood = null;
+        pendingReplayPrompt = null;
+        return result;
     }
 
     private void appendHistoryFromResult(
@@ -589,6 +871,9 @@ public class SantapRepository {
     public synchronized void setPlaceFavorite(Place place, boolean favorite) {
         if (place == null) return;
         place.setFavorite(favorite);
+        if (favorite) {
+            recordPositiveTasteSignal(place);
+        }
         if (localPersistence != null) {
             localPersistence.saveFavorites(places);
             if (place.getId() >= 100 && place.getId() < 1000) {
