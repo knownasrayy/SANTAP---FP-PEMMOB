@@ -152,7 +152,7 @@ public final class PlacePhotoResolver {
         }
         String lowerName = place.getName() != null ? place.getName().toLowerCase(Locale.ROOT) : "";
         String lowerCat = place.getCategory() != null ? place.getCategory().toLowerCase(Locale.ROOT) : "";
-        if (lowerName.contains("kopi nalar") || lowerName.contains("historica") || lowerName.contains("caturra")) {
+        if (lowerName.contains("kopi nalar") || lowerName.contains("titik koma") || lowerName.contains("tropikal") || lowerName.contains("jokopi") || lowerName.contains("historica") || lowerName.contains("caturra")) {
             return R.drawable.photo_food_cafe_hero;
         }
         if (lowerCat.contains("kafe")) {

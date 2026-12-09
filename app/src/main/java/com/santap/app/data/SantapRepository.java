@@ -549,7 +549,7 @@ public class SantapRepository {
         aiHistory.add(new AiHistoryItem("Hari ini, 19:40", "Lelah • \"pengen yang berkuah hangat & murah\"",
                 "26°C • Hujan Ringan • Malam", "Bakso Pak Djo Keputih", 92));
         aiHistory.add(new AiHistoryItem("Kemarin, 12:15", "Stres • \"butuh tempat adem buat nugas\"",
-                "33°C • Cerah Terik • Siang", "Nakoa Cafe Keputih", 88));
+                "33°C • Cerah Terik • Siang", "Tropikal Coffee Keputih", 88));
     }
 
     /**
