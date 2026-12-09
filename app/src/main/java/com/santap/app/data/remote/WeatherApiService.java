@@ -233,7 +233,8 @@ public class WeatherApiService {
 
         boolean isDryOrTraceOnly = (rainMm <= 0.05f && measuredWaterMm < 0.20f)
                 || (rawWeatherCode == 51 && rainMm <= 0.05f && measuredWaterMm < 0.30f)
-                || (tempC >= 30.0f && humidityPercent < 72 && rainMm <= 0.05f && measuredWaterMm < 0.40f);
+                || (tempC >= 30.0f && humidityPercent < 72 && measuredWaterMm < 0.40f)
+                || (cloudCoverPercent >= 0f && cloudCoverPercent < 55f && measuredWaterMm < 0.50f);
         if (!isDryOrTraceOnly) {
             return rawWeatherCode;
         }

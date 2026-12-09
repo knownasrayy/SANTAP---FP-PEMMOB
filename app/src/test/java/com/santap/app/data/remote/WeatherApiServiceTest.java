@@ -102,4 +102,19 @@ public class WeatherApiServiceTest {
         assertEquals(53, snapshot.weatherCode);
         assertEquals("Gerimis", snapshot.conditionLabel);
     }
+
+    @Test
+    public void parseWeatherJson_demotesGridDrizzleNoiseWhenHotDryAndPartlyCloudy() throws IOException {
+        // Payload nyata Open-Meteo Surabaya sore 31.3C, kelembapan 64%, cloud_cover 41%, rain 0.13mm, code 53
+        String json = "{\"current\":{\"temperature_2m\":31.3,\"relative_humidity_2m\":64,"
+                + "\"precipitation\":0.13,\"rain\":0.13,\"showers\":0.00,\"cloud_cover\":41,"
+                + "\"weather_code\":53,\"is_day\":1}}";
+
+        WeatherApiService.WeatherSnapshot snapshot = WeatherApiService.parseWeatherJson(json);
+
+        assertFalse(snapshot.isRaining);
+        assertEquals(2, snapshot.weatherCode);
+        assertEquals("Cerah Berawan", snapshot.conditionLabel);
+        assertEquals("31°C • Cerah Berawan", snapshot.getSummaryText());
+    }
 }
