@@ -1,0 +1,191 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Outfit", "Inter", sans-serif;
+    }
+    .s1-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 28% 35%, #233c5d 0%, #0b192c 55%, #070f1b 100%);
+    }
+    .s1-orb-a {
+      position: absolute;
+      left: 1180px;
+      top: 120px;
+      width: 680px;
+      height: 680px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217, 93, 57, 0.34) 0%, rgba(217, 93, 57, 0) 70%);
+    }
+    .s1-orb-b {
+      position: absolute;
+      left: 120px;
+      top: 520px;
+      width: 560px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(31, 122, 99, 0.28) 0%, rgba(31, 122, 99, 0) 70%);
+    }
+    .s1-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 80px 80px;
+    }
+    .s1-phase1 {
+      position: absolute;
+      left: 160px;
+      top: 320px;
+      width: 1600px;
+      text-align: center;
+    }
+    .s1-kicker {
+      display: inline-block;
+      padding: 12px 28px;
+      border-radius: 999px;
+      background: rgba(246, 200, 0, 0.16);
+      border: 2px solid #f6c800;
+      color: #f6c800;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      margin-bottom: 34px;
+    }
+    .s1-question {
+      font-size: 88px;
+      font-weight: 800;
+      line-height: 1.12;
+      color: #ffffff;
+      letter-spacing: -0.025em;
+    }
+    .s1-accent {
+      color: #ff9c75;
+    }
+    .s1-phase2 {
+      position: absolute;
+      left: 150px;
+      top: 185px;
+      width: 1620px;
+      height: 710px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .s1-logo-ring {
+      width: 196px;
+      height: 196px;
+      border-radius: 48px;
+      background: linear-gradient(145deg, #1b2d47, #0e1d32);
+      border: 3px solid rgba(246, 200, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 28px 70px rgba(217, 93, 57, 0.35);
+      margin-bottom: 34px;
+    }
+    .s1-logo-img {
+      width: 136px;
+      height: 136px;
+      object-fit: contain;
+    }
+    .s1-brand {
+      font-size: 118px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      line-height: 1;
+      margin-bottom: 24px;
+    }
+    .s1-tagline {
+      font-family: "Inter", sans-serif;
+      font-size: 36px;
+      font-weight: 500;
+      color: #d7e4f4;
+      max-width: 1220px;
+      line-height: 1.38;
+      margin-bottom: 34px;
+    }
+    .s1-pills {
+      display: flex;
+      gap: 22px;
+      justify-content: center;
+    }
+    .s1-pill {
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+      font-family: "Inter", sans-serif;
+      font-size: 24px;
+      font-weight: 600;
+    }
+    .s1-pill-gold {
+      background: rgba(246, 200, 0, 0.18);
+      border-color: #f6c800;
+      color: #ffe26a;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene1_hook" data-width="1920" data-height="1080">
+    <div class="s1-bg" data-layout-ignore></div>
+    <div class="s1-grid" data-layout-ignore></div>
+    <div id="s1-orb1" class="s1-orb-a" data-layout-ignore></div>
+    <div id="s1-orb2" class="s1-orb-b" data-layout-ignore></div>
+
+    <div id="s1-hook-clip" class="clip" data-start="0" data-duration="2.05" data-track-index="0">
+      <div id="s1-hook-inner" class="s1-phase1">
+        <div id="s1-kicker" class="s1-kicker">DECISION FATIGUE KULINER SURABAYA</div>
+        <h1 id="s1-q" class="s1-question">
+          Hujan, capek, dompet tipis...<br />
+          <span class="s1-accent">Mau makan apa hari ini?</span>
+        </h1>
+      </div>
+    </div>
+
+    <div id="s1-reveal-clip" class="clip" data-start="2.05" data-duration="2.55" data-track-index="0">
+      <div id="s1-reveal-inner" class="s1-phase2">
+        <div id="s1-logo-box" class="s1-logo-ring">
+          <img class="s1-logo-img" src="assets/logo_santap.png" alt="Logo SANTAP" />
+        </div>
+        <div id="s1-brand-txt" class="s1-brand" data-var-text="appTitle">SANTAP</div>
+        <p id="s1-sub-txt" class="s1-tagline">
+          Sistem Analisis Tempat Makan Berdasarkan Atmosfer &amp; Perasaan
+        </p>
+        <div id="s1-pill-row" class="s1-pills">
+          <span class="s1-pill s1-pill-gold">4 Hardware Sensors</span>
+          <span class="s1-pill">3-Tier Hybrid AI</span>
+          <span class="s1-pill">36 POI Surabaya</span>
+          <span class="s1-pill">Android Java 11</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s1-orb1", { x: -40, y: 20, scale: 0.9 }, { x: 45, y: -25, scale: 1.12, duration: 4.5, ease: "sine.inOut" }, 0);
+    tl.fromTo("#s1-orb2", { x: 30, y: -15, scale: 1.0 }, { x: -35, y: 20, scale: 1.15, duration: 4.5, ease: "sine.inOut" }, 0);
+
+    tl.fromTo("#s1-kicker", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.08);
+    tl.fromTo("#s1-q", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.48, ease: "power3.out" }, 0.22);
+    tl.fromTo("#s1-hook-inner", { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.94, duration: 0.28, ease: "power2.in" }, 1.72);
+
+    tl.fromTo("#s1-logo-box", { opacity: 0, scale: 0.65, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.46, ease: "back.out(1.6)" }, 2.1);
+    tl.fromTo("#s1-brand-txt", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 2.28);
+    tl.fromTo("#s1-sub-txt", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 2.45);
+    tl.fromTo("#s1-pill-row", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 2.65);
+
+    window.__timelines["scene1_hook"] = tl;
+    tl.seek(0);
+  </script>
+</template>

@@ -1,0 +1,191 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Outfit", "Inter", sans-serif;
+    }
+    .s2-bg {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, #0d1d33 0%, #16141a 55%, #1d1512 100%);
+    }
+    .s2-glow {
+      position: absolute;
+      left: 160px;
+      top: 150px;
+      width: 680px;
+      height: 780px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217, 93, 57, 0.28) 0%, rgba(217, 93, 57, 0) 70%);
+    }
+    .s2-phone-stage {
+      position: absolute;
+      left: 145px;
+      top: 88px;
+      width: 640px;
+      height: 904px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .s2-phone-img {
+      height: 895px;
+      width: auto;
+      object-fit: contain;
+    }
+    .s2-copy {
+      position: absolute;
+      left: 850px;
+      top: 145px;
+      width: 930px;
+    }
+    .s2-eyebrow {
+      display: inline-block;
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: rgba(217, 93, 57, 0.22);
+      border: 1.5px solid #ff8b66;
+      color: #ffab8e;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 24px;
+    }
+    .s2-title {
+      font-size: 68px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #ffffff;
+      margin-bottom: 22px;
+    }
+    .s2-desc {
+      font-family: "Inter", sans-serif;
+      font-size: 29px;
+      line-height: 1.45;
+      color: #d6e2f0;
+      margin-bottom: 38px;
+    }
+    .s2-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .s2-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 30px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+    }
+    .s2-card-title {
+      font-size: 29px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+    .s2-card-sub {
+      font-family: "Inter", sans-serif;
+      font-size: 22px;
+      color: #bfd0e4;
+    }
+    .s2-metric {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 800;
+      padding: 12px 22px;
+      border-radius: 14px;
+      white-space: nowrap;
+    }
+    .m-green {
+      background: rgba(31, 122, 99, 0.28);
+      border: 1.5px solid #48c9a5;
+      color: #79f2cf;
+    }
+    .m-blue {
+      background: rgba(15, 158, 213, 0.24);
+      border: 1.5px solid #5bc8f5;
+      color: #93e1ff;
+    }
+    .m-orange {
+      background: rgba(217, 93, 57, 0.28);
+      border: 1.5px solid #ff9776;
+      color: #ffc2ad;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene2_ai" data-width="1920" data-height="1080">
+    <div class="s2-bg" data-layout-ignore></div>
+    <div id="s2-glow" class="s2-glow" data-layout-ignore></div>
+
+    <div id="s2-phone1-clip" class="clip" data-start="0" data-duration="2.9" data-track-index="0">
+      <div id="s2-phone1-wrap" class="s2-phone-stage">
+        <img class="s2-phone-img" src="assets/iphone_ai_voice.png" alt="Tab AI Voice dan Live Gemini" />
+      </div>
+    </div>
+
+    <div id="s2-phone2-clip" class="clip" data-start="2.7" data-duration="2.7" data-track-index="1">
+      <div id="s2-phone2-wrap" class="s2-phone-stage">
+        <img class="s2-phone-img" src="assets/iphone_ai_cards.png" alt="Rekomendasi Kartu Makanan AI" />
+      </div>
+    </div>
+
+    <div id="s2-copy-clip" class="clip" data-start="0" data-duration="5.4" data-track-index="2">
+      <div id="s2-copy-wrap" class="s2-copy">
+        <div id="s2-eyebrow" class="s2-eyebrow">FITUR 1 · 3-TIER HYBRID AI ENGINE</div>
+        <h2 id="s2-title" class="s2-title">Curhat Suara &amp; Mood,<br />Balasan Personal Instan</h2>
+        <p id="s2-desc" class="s2-desc">
+          Pilih 5 emoji mood, bicara lewat mikrofon, atau tulis bebas. AI menjawab personal khas Surabaya beserta 6 alasan unik tiap tempat.
+        </p>
+        <div class="s2-cards">
+          <div id="s2-c1" class="s2-card">
+            <div>
+              <div class="s2-card-title">Tier 0 · OfflineMoodLexicon</div>
+              <div class="s2-card-sub">Negation-aware Bahasa Indonesia tanpa internet</div>
+            </div>
+            <div class="s2-metric m-green">&lt; 3 ms</div>
+          </div>
+          <div id="s2-c2" class="s2-card">
+            <div>
+              <div class="s2-card-title">Tier 1 · On-Device Kaggle ML (152.6 KB)</div>
+              <div class="s2-card-sub">TF-IDF + Multi-Task LogReg, parity 10/10 Java 11</div>
+            </div>
+            <div class="s2-metric m-blue">85.15% F1</div>
+          </div>
+          <div id="s2-c3" class="s2-card">
+            <div>
+              <div class="s2-card-title">Tier 2 · Live Gemini 3.5 Flash</div>
+              <div class="s2-card-sub">ID-grounding guard, 3 follow-up chips &amp; taste learning</div>
+            </div>
+            <div class="s2-metric m-orange">100% Evals</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s2-glow", { scale: 0.9, y: 30 }, { scale: 1.08, y: -30, duration: 5.3, ease: "sine.inOut" }, 0);
+    tl.fromTo("#s2-phone1-wrap", { opacity: 0, x: -70, y: 24 }, { opacity: 1, x: 0, y: 0, duration: 0.55, ease: "power3.out" }, 0.05);
+    tl.fromTo("#s2-phone1-wrap", { y: 0, opacity: 1 }, { y: -22, opacity: 0, duration: 0.35, ease: "power2.in", immediateRender: false }, 2.52);
+
+    tl.fromTo("#s2-phone2-wrap", { opacity: 0, y: 45, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.48, ease: "power3.out" }, 2.72);
+    tl.fromTo("#s2-phone2-wrap", { y: 0 }, { y: -14, duration: 2.0, ease: "sine.inOut", immediateRender: false }, 3.25);
+
+    tl.fromTo("#s2-eyebrow", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.12);
+    tl.fromTo("#s2-title", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.24);
+    tl.fromTo("#s2-desc", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 0.38);
+    tl.fromTo("#s2-c1", { opacity: 0, x: 48 }, { opacity: 1, x: 0, duration: 0.42, ease: "power3.out" }, 0.65);
+    tl.fromTo("#s2-c2", { opacity: 0, x: 48 }, { opacity: 1, x: 0, duration: 0.42, ease: "power3.out" }, 1.05);
+    tl.fromTo("#s2-c3", { opacity: 0, x: 48 }, { opacity: 1, x: 0, duration: 0.42, ease: "power3.out" }, 1.45);
+
+    window.__timelines["scene2_ai"] = tl;
+    tl.seek(0);
+  </script>
+</template>

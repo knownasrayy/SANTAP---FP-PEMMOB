@@ -1,0 +1,117 @@
+<!doctype html>
+<html
+  lang="id"
+  data-composition-variables='[
+    {"id":"brandPrimary","type":"color","label":"SANTAP Terracotta","default":"#D95D39"},
+    {"id":"brandEmerald","type":"color","label":"SANTAP Emerald","default":"#1F7A63"},
+    {"id":"itsNavy","type":"color","label":"ITS Navy","default":"#0B1E36"},
+    {"id":"itsGold","type":"color","label":"ITS Gold","default":"#F6C800"},
+    {"id":"appTitle","type":"string","label":"App Name","default":"SANTAP"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --brandPrimary: #d95d39;
+        --brandEmerald: #1f7a63;
+        --itsNavy: #0b1e36;
+        --itsGold: #f6c800;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #0b192c;
+        font-family: "Inter", sans-serif;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="26"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <div
+        id="scene1_hook"
+        data-composition-id="scene1_hook"
+        data-composition-src="compositions/scene1_hook.html"
+        data-start="0"
+        data-duration="4.6"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="scene2_ai"
+        data-composition-id="scene2_ai"
+        data-composition-src="compositions/scene2_ai.html"
+        data-start="4.6"
+        data-duration="5.4"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="scene3_sensors"
+        data-composition-id="scene3_sensors"
+        data-composition-src="compositions/scene3_sensors.html"
+        data-start="10.0"
+        data-duration="5.6"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="scene4_map"
+        data-composition-id="scene4_map"
+        data-composition-src="compositions/scene4_map.html"
+        data-start="15.6"
+        data-duration="5.4"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="scene5_outro"
+        data-composition-id="scene5_outro"
+        data-composition-src="compositions/scene5_outro.html"
+        data-start="21.0"
+        data-duration="5.0"
+        data-track-index="0"
+        data-track-kind="graphics"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const mainTl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = mainTl;
+      mainTl.seek(0);
+    </script>
+  </body>
+</html>

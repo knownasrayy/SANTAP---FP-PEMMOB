@@ -1,0 +1,192 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Outfit", "Inter", sans-serif;
+    }
+    .s3-bg {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #f5f8fc 0%, #e9f1fb 100%);
+    }
+    .s3-accent-band {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 16px;
+      background: linear-gradient(90deg, #0e2841 0%, #0066b3 60%, #f6c800 100%);
+    }
+    .s3-left {
+      position: absolute;
+      left: 120px;
+      top: 115px;
+      width: 820px;
+    }
+    .s3-eyebrow {
+      display: inline-block;
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: #0e2841;
+      color: #f6c800;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 22px;
+    }
+    .s3-title {
+      font-size: 62px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #0e2841;
+      margin-bottom: 18px;
+    }
+    .s3-sub {
+      font-family: "Inter", sans-serif;
+      font-size: 26px;
+      line-height: 1.42;
+      color: #364b63;
+      margin-bottom: 30px;
+    }
+    .s3-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .s3-tile {
+      background: #ffffff;
+      border: 2px solid #d4e1f0;
+      border-radius: 20px;
+      padding: 22px 24px;
+      box-shadow: 0 10px 26px rgba(14, 40, 65, 0.06);
+    }
+    .s3-tile-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 20px;
+      font-weight: 800;
+      color: #d95d39;
+      margin-bottom: 6px;
+    }
+    .s3-tile-h {
+      font-size: 26px;
+      font-weight: 800;
+      color: #0e2841;
+      margin-bottom: 6px;
+    }
+    .s3-tile-p {
+      font-family: "Inter", sans-serif;
+      font-size: 20px;
+      line-height: 1.35;
+      color: #465b73;
+    }
+    .s3-hygiene {
+      padding: 18px 24px;
+      border-radius: 16px;
+      background: #0e2841;
+      color: #ffffff;
+      font-family: "Inter", sans-serif;
+      font-size: 21px;
+      font-weight: 600;
+    }
+    .s3-hygiene span {
+      color: #f6c800;
+    }
+    .s3-phones {
+      position: absolute;
+      left: 980px;
+      top: 90px;
+      width: 830px;
+      height: 900px;
+    }
+    .s3-p-sensor {
+      position: absolute;
+      left: 0;
+      top: 18px;
+      height: 850px;
+      width: auto;
+    }
+    .s3-p-shake {
+      position: absolute;
+      left: 395px;
+      top: 44px;
+      height: 850px;
+      width: auto;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene3_sensors" data-width="1920" data-height="1080">
+    <div class="s3-bg" data-layout-ignore></div>
+    <div class="s3-accent-band" data-layout-ignore></div>
+
+    <div id="s3-left-clip" class="clip" data-start="0" data-duration="5.6" data-track-index="0">
+      <div class="s3-left">
+        <div id="s3-eyebrow" class="s3-eyebrow">FITUR 3 · 4 HARDWARE SENSORS REAL-TIME</div>
+        <h2 id="s3-title" class="s3-title">Atmosfer Fisik &amp;<br />Shake-to-SANTAP</h2>
+        <p id="s3-sub" class="s3-sub">
+          Sensor perangkat membaca cuaca, cahaya ruangan, arah hadap, dan goyangan HP secara langsung.
+        </p>
+        <div class="s3-grid">
+          <div id="s3-t1" class="s3-tile">
+            <div class="s3-tile-num">01 · GPS + OPEN-METEO</div>
+            <div class="s3-tile-h">Lokasi &amp; Cuaca</div>
+            <div class="s3-tile-p">Koordinat presisi + fallback Surabaya, suhu &amp; hujan live</div>
+          </div>
+          <div id="s3-t2" class="s3-tile">
+            <div class="s3-tile-num">02 · ACCELEROMETER</div>
+            <div class="s3-tile-h">Shake-to-SANTAP</div>
+            <div class="s3-tile-p">Low-pass Δg &gt; 12 m/s², 2-peak, debounce 1000 ms</div>
+          </div>
+          <div id="s3-t3" class="s3-tile">
+            <div class="s3-tile-num">03 · AMBIENT LIGHT</div>
+            <div class="s3-tile-h">Hysteresis Lux</div>
+            <div class="s3-tile-p">&lt; 10 Lux Dark / &gt; 80 Lux Light, 10-80 Lux deadband</div>
+          </div>
+          <div id="s3-t4" class="s3-tile">
+            <div class="s3-tile-num">04 · MAGNETOMETER</div>
+            <div class="s3-tile-h">Kompas 360 Derajat</div>
+            <div class="s3-tile-p">Rotation Matrix menunjuk bearing tempat makan</div>
+          </div>
+        </div>
+        <div id="s3-hyg" class="s3-hygiene">
+          <span>5 Prinsip Emas:</span> SENSOR_DELAY_UI · onResume/onPause · required="false" · 0 Memory Leak
+        </div>
+      </div>
+    </div>
+
+    <div id="s3-phones-clip" class="clip" data-start="0" data-duration="5.6" data-track-index="1">
+      <div class="s3-phones">
+        <img id="s3-img-sensor" class="s3-p-sensor" src="assets/iphone_sensor.png" alt="Dashboard 4 Sensor SANTAP" />
+        <img id="s3-img-shake" class="s3-p-shake" src="assets/iphone_shake.png" alt="Shake-to-SANTAP BottomSheet" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s3-eyebrow", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.08);
+    tl.fromTo("#s3-title", { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 0.18);
+    tl.fromTo("#s3-sub", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.38, ease: "power3.out" }, 0.3);
+
+    tl.fromTo("#s3-t1", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.36, ease: "power3.out" }, 0.45);
+    tl.fromTo("#s3-t2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.36, ease: "power3.out" }, 0.62);
+    tl.fromTo("#s3-t3", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.36, ease: "power3.out" }, 0.78);
+    tl.fromTo("#s3-t4", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.36, ease: "power3.out" }, 0.94);
+    tl.fromTo("#s3-hyg", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.38, ease: "power3.out" }, 1.15);
+
+    tl.fromTo("#s3-img-sensor", { opacity: 0, y: 55 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.25);
+    tl.fromTo("#s3-img-shake", { opacity: 0, y: 75, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, ease: "power3.out" }, 0.72);
+    // Physical shake impulse demo at t=2.2s
+    tl.fromTo("#s3-img-shake", { x: 0, rotation: 0 }, { x: -16, rotation: -3.2, duration: 0.12, ease: "power2.out", immediateRender: false }, 2.1);
+    tl.fromTo("#s3-img-shake", { x: -16, rotation: -3.2 }, { x: 16, rotation: 3.2, duration: 0.14, ease: "power2.inOut", immediateRender: false }, 2.22);
+    tl.fromTo("#s3-img-shake", { x: 16, rotation: 3.2 }, { x: -10, rotation: -1.8, duration: 0.12, ease: "power2.inOut", immediateRender: false }, 2.36);
+    tl.fromTo("#s3-img-shake", { x: -10, rotation: -1.8 }, { x: 0, rotation: 0, duration: 0.22, ease: "power3.out", immediateRender: false }, 2.48);
+
+    window.__timelines["scene3_sensors"] = tl;
+    tl.seek(0);
+  </script>
+</template>

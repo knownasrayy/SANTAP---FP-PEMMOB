@@ -1,0 +1,210 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Outfit", "Inter", sans-serif;
+    }
+    .s5-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 42%, #193659 0%, #0b192c 62%, #060e19 100%);
+    }
+    .s5-ring {
+      position: absolute;
+      left: 560px;
+      top: 140px;
+      width: 800px;
+      height: 800px;
+      border-radius: 50%;
+      border: 2px solid rgba(246, 200, 0, 0.16);
+    }
+    .s5-proof {
+      position: absolute;
+      left: 110px;
+      top: 110px;
+      width: 1700px;
+      height: 860px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .s5-hero-img {
+      width: 900px;
+      height: auto;
+      object-fit: contain;
+    }
+    .s5-stats {
+      width: 740px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .s5-stat-head {
+      font-size: 56px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.12;
+      margin-bottom: 10px;
+    }
+    .s5-stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .s5-stat-card {
+      padding: 24px 26px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+    }
+    .s5-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 42px;
+      font-weight: 800;
+      color: #f6c800;
+      margin-bottom: 6px;
+    }
+    .s5-lbl {
+      font-family: "Inter", sans-serif;
+      font-size: 22px;
+      color: #d7e4f4;
+      font-weight: 600;
+    }
+    .s5-endcard {
+      position: absolute;
+      left: 160px;
+      top: 170px;
+      width: 1600px;
+      height: 740px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .s5-lockup {
+      display: flex;
+      align-items: center;
+      gap: 34px;
+      margin-bottom: 34px;
+    }
+    .s5-logo-wrap {
+      width: 148px;
+      height: 148px;
+      border-radius: 36px;
+      background: linear-gradient(145deg, #1b2f4b, #0e1d33);
+      border: 3px solid #f6c800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 22px 60px rgba(217, 93, 57, 0.35);
+    }
+    .s5-logo-wrap img {
+      width: 104px;
+      height: 104px;
+      object-fit: contain;
+    }
+    .s5-wordmark {
+      font-size: 112px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+    }
+    .s5-cta {
+      padding: 16px 40px;
+      border-radius: 999px;
+      background: #d95d39;
+      color: #ffffff;
+      font-size: 30px;
+      font-weight: 700;
+      margin-bottom: 34px;
+    }
+    .s5-team {
+      font-family: "Inter", sans-serif;
+      font-size: 26px;
+      font-weight: 600;
+      color: #d2e2f5;
+      margin-bottom: 12px;
+    }
+    .s5-its {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 22px;
+      color: #f6c800;
+      letter-spacing: 0.08em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="scene5_outro" data-width="1920" data-height="1080">
+    <div class="s5-bg" data-layout-ignore></div>
+    <div id="s5-ring" class="s5-ring" data-layout-ignore></div>
+
+    <div id="s5-proof-clip" class="clip" data-start="0" data-duration="2.45" data-track-index="0">
+      <div id="s5-proof-inner" class="s5-proof">
+        <img id="s5-hero" class="s5-hero-img" src="assets/hero_3phones_cover.png" alt="SANTAP 3 Layar Utama" />
+        <div class="s5-stats">
+          <h2 id="s5-sh" class="s5-stat-head">Teruji Lengkap &amp;<br />Siap Demo Offline</h2>
+          <div class="s5-stat-grid">
+            <div id="s5-k1" class="s5-stat-card">
+              <div class="s5-num">11 / 11</div>
+              <div class="s5-lbl">Automated QA Gate PASS</div>
+            </div>
+            <div id="s5-k2" class="s5-stat-card">
+              <div class="s5-num">10 / 10</div>
+              <div class="s5-lbl">Kaggle vs Java 11 Parity</div>
+            </div>
+            <div id="s5-k3" class="s5-stat-card">
+              <div class="s5-num">9 ms</div>
+              <div class="s5-lbl">Offline Fallback Pipeline</div>
+            </div>
+            <div id="s5-k4" class="s5-stat-card">
+              <div class="s5-num">0 Crash</div>
+              <div class="s5-lbl">43 File Java · 0 Pelanggaran</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="s5-end-clip" class="clip" data-start="2.45" data-duration="2.55" data-track-index="0">
+      <div id="s5-end-inner" class="s5-endcard">
+        <div id="s5-lockup" class="s5-lockup">
+          <div class="s5-logo-wrap">
+            <img src="assets/logo_santap.png" alt="Logo SANTAP" />
+          </div>
+          <div class="s5-wordmark">SANTAP</div>
+        </div>
+        <div id="s5-cta" class="s5-cta">Pilih Tempat Makan Sesuai Cuaca &amp; Mood Tanpa Bingung</div>
+        <div id="s5-team" class="s5-team">
+          M. Faqih Ridho · Rayhan Agnan Kusuma · Ni'mah Fauziyyah Atok
+        </div>
+        <div id="s5-its" class="s5-its">
+          FINAL PROJECT PEMROGRAMAN MOBILE · INSTITUT TEKNOLOGI SEPULUH NOPEMBER 2026
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s5-ring", { scale: 0.85, rotation: 0 }, { scale: 1.15, rotation: 25, duration: 4.9, ease: "sine.inOut" }, 0);
+
+    tl.fromTo("#s5-hero", { opacity: 0, scale: 0.92, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.05);
+    tl.fromTo("#s5-sh", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.15);
+    tl.fromTo("#s5-k1", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0.32);
+    tl.fromTo("#s5-k2", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0.44);
+    tl.fromTo("#s5-k3", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0.56);
+    tl.fromTo("#s5-k4", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.34, ease: "power3.out" }, 0.68);
+    tl.fromTo("#s5-proof-inner", { opacity: 1, scale: 1 }, { opacity: 0, scale: 0.95, duration: 0.28, ease: "power2.in" }, 2.12);
+
+    tl.fromTo("#s5-lockup", { opacity: 0, scale: 0.8, y: 26 }, { opacity: 1, scale: 1, y: 0, duration: 0.48, ease: "back.out(1.4)" }, 2.5);
+    tl.fromTo("#s5-cta", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.38, ease: "power3.out" }, 2.75);
+    tl.fromTo("#s5-team", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 2.95);
+    tl.fromTo("#s5-its", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 3.1);
+
+    window.__timelines["scene5_outro"] = tl;
+    tl.seek(0);
+  </script>
+</template>

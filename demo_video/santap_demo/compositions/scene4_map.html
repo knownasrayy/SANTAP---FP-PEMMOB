@@ -1,0 +1,205 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Outfit", "Inter", sans-serif;
+    }
+    .s4-bg {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(130deg, #0b1b30 0%, #102a46 50%, #0d2233 100%);
+    }
+    .s4-glow {
+      position: absolute;
+      left: 920px;
+      top: 120px;
+      width: 780px;
+      height: 780px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(31, 122, 99, 0.3) 0%, rgba(31, 122, 99, 0) 70%);
+    }
+    .s4-phones {
+      position: absolute;
+      left: 115px;
+      top: 90px;
+      width: 850px;
+      height: 900px;
+    }
+    .s4-p-map {
+      position: absolute;
+      left: 0;
+      top: 16px;
+      height: 855px;
+      width: auto;
+    }
+    .s4-p-detail {
+      position: absolute;
+      left: 415px;
+      top: 46px;
+      height: 855px;
+      width: auto;
+    }
+    .s4-right {
+      position: absolute;
+      left: 1020px;
+      top: 135px;
+      width: 775px;
+    }
+    .s4-eyebrow {
+      display: inline-block;
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: rgba(31, 122, 99, 0.25);
+      border: 1.5px solid #49d1aa;
+      color: #84f5d4;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin-bottom: 22px;
+    }
+    .s4-title {
+      font-size: 62px;
+      font-weight: 800;
+      line-height: 1.1;
+      color: #ffffff;
+      margin-bottom: 20px;
+    }
+    .s4-desc {
+      font-family: "Inter", sans-serif;
+      font-size: 26px;
+      line-height: 1.44;
+      color: #cde0f5;
+      margin-bottom: 34px;
+    }
+    .s4-formula-box {
+      padding: 28px 30px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      margin-bottom: 24px;
+    }
+    .s4-f-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 21px;
+      font-weight: 700;
+      color: #f6c800;
+      margin-bottom: 18px;
+    }
+    .s4-bar-row {
+      margin-bottom: 16px;
+    }
+    .s4-bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: "Inter", sans-serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+    .s4-track {
+      width: 100%;
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .s4-fill {
+      height: 100%;
+      border-radius: 999px;
+      transform-origin: left center;
+    }
+    .f-mood { width: 100%; background: #d95d39; }
+    .f-cuaca { width: 62.5%; background: #0f9ed5; }
+    .f-jarak { width: 50%; background: #2eb88d; }
+    .f-cahaya { width: 37.5%; background: #f6c800; }
+    .s4-pins {
+      display: flex;
+      gap: 16px;
+      font-family: "Inter", sans-serif;
+      font-size: 21px;
+      font-weight: 700;
+    }
+    .s4-pin {
+      padding: 12px 20px;
+      border-radius: 12px;
+      color: #ffffff;
+    }
+    .p-hi { background: #1f7a63; }
+    .p-mid { background: #b47b00; }
+    .p-lo { background: #475569; }
+  </style>
+
+  <div id="root" data-composition-id="scene4_map" data-width="1920" data-height="1080">
+    <div class="s4-bg" data-layout-ignore></div>
+    <div id="s4-glow" class="s4-glow" data-layout-ignore></div>
+
+    <div id="s4-phones-clip" class="clip" data-start="0" data-duration="5.4" data-track-index="0">
+      <div class="s4-phones">
+        <img id="s4-img-map" class="s4-p-map" src="assets/iphone_map_dual.png" alt="Peta OSMDroid Dual Mode ETA" />
+        <img id="s4-img-detail" class="s4-p-detail" src="assets/iphone_detail.png" alt="Detail Tempat Makan dan Menu Rekomendasi" />
+      </div>
+    </div>
+
+    <div id="s4-right-clip" class="clip" data-start="0" data-duration="5.4" data-track-index="1">
+      <div class="s4-right">
+        <div id="s4-eyebrow" class="s4-eyebrow">FITUR 2 &amp; 4 · PETA OSMDROID &amp; SKOR KONTEKS</div>
+        <h2 id="s4-title" class="s4-title">Peta 36 POI Surabaya<br />&amp; Dual-Mode ETA</h2>
+        <p id="s4-desc" class="s4-desc">
+          Bandingkan rute jalan kaki vs motor, lihat rekomendasi "Pesan Apa di Sini?", serta pin berwarna sesuai skor ContextFusionScorer.
+        </p>
+
+        <div id="s4-fbox" class="s4-formula-box">
+          <div class="s4-f-label">CONTEXTFUSIONSCORER (SKOR 0 - 100)</div>
+          <div class="s4-bar-row">
+            <div class="s4-bar-top"><span>Mood &amp; Preferensi AI</span><span>40%</span></div>
+            <div class="s4-track"><div id="s4-b1" class="s4-fill f-mood"></div></div>
+          </div>
+          <div class="s4-bar-row">
+            <div class="s4-bar-top"><span>Cuaca Open-Meteo</span><span>25%</span></div>
+            <div class="s4-track"><div id="s4-b2" class="s4-fill f-cuaca"></div></div>
+          </div>
+          <div class="s4-bar-row">
+            <div class="s4-bar-top"><span>Jarak Haversine</span><span>20%</span></div>
+            <div class="s4-track"><div id="s4-b3" class="s4-fill f-jarak"></div></div>
+          </div>
+          <div class="s4-bar-row" style="margin-bottom:0">
+            <div class="s4-bar-top"><span>Cahaya Lux &amp; Siang/Malam</span><span>15%</span></div>
+            <div class="s4-track"><div id="s4-b4" class="s4-fill f-cahaya"></div></div>
+          </div>
+        </div>
+
+        <div id="s4-pins" class="s4-pins">
+          <div class="s4-pin p-hi">Pin Hijau >= 75</div>
+          <div class="s4-pin p-mid">Pin Kuning 50-74</div>
+          <div class="s4-pin p-lo">Pin Abu &lt; 50</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s4-glow", { scale: 0.92, x: -30 }, { scale: 1.1, x: 30, duration: 5.3, ease: "sine.inOut" }, 0);
+    tl.fromTo("#s4-img-map", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.55, ease: "power3.out" }, 0.08);
+    tl.fromTo("#s4-img-detail", { opacity: 0, x: -35, y: 55 }, { opacity: 1, x: 0, y: 0, duration: 0.58, ease: "power3.out" }, 0.55);
+
+    tl.fromTo("#s4-eyebrow", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.14);
+    tl.fromTo("#s4-title", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 0.25);
+    tl.fromTo("#s4-desc", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.38, ease: "power3.out" }, 0.38);
+    tl.fromTo("#s4-fbox", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.42, ease: "power3.out" }, 0.55);
+
+    tl.fromTo("#s4-b1", { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: "power3.out" }, 0.9);
+    tl.fromTo("#s4-b2", { scaleX: 0 }, { scaleX: 1, duration: 0.52, ease: "power3.out" }, 1.08);
+    tl.fromTo("#s4-b3", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, 1.24);
+    tl.fromTo("#s4-b4", { scaleX: 0 }, { scaleX: 1, duration: 0.48, ease: "power3.out" }, 1.38);
+    tl.fromTo("#s4-pins", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 1.75);
+
+    window.__timelines["scene4_map"] = tl;
+    tl.seek(0);
+  </script>
+</template>

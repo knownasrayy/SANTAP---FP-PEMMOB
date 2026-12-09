@@ -25,3 +25,8 @@ captures/
 *.dex
 .DS_Store
 Thumbs.db
+
+# Python cache & local IDE settings
+__pycache__/
+*.py[cod]
+.vscode/
